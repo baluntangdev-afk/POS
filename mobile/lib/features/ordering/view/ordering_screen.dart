@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -9,6 +10,7 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../../core/connectivity/connectivity_status_provider.dart';
 import '../../../core/services/image_storage_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_gradients.dart';
@@ -33,7 +35,12 @@ class OrderingScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     useEffect(() {
-      Future.microtask(() => ref.read(orderingProvider.notifier).refresh());
+      Future.microtask(() async {
+        unawaited(ref.read(orderingProvider.notifier).refresh());
+        final sync = ref.read(cartivoProductsSyncProvider.notifier);
+        // Offline syncs would fail and flag the banner on every open.
+        if (await ref.read(isOnlineProvider.future)) await sync.retry();
+      });
       return null;
     }, const []);
 

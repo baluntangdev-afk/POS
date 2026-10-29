@@ -77,42 +77,10 @@ class PaymentScreen extends HookConsumerWidget {
     final selection = useState<_PaymentSelection?>(null);
     final isProcessing = useState(false);
 
-    Future<void> pickMethod(String method, String displayName) async {
-      if (method == 'cash') {
-        final cashReceived = await showCashPaymentSheet(
-          context,
-          totalDue: cartState.total,
-          initialCashReceived:
-              selection.value?.method == 'cash'
-                  ? selection.value?.cashReceived
-                  : null,
-        );
-        if (cashReceived != null) {
-          selection.value = _PaymentSelection(
-            method: method,
-            cashReceived: cashReceived,
-          );
-        }
-      } else {
-        final reference = await showReferencePaymentSheet(
-          context,
-          methodLabel: displayName,
-          totalDue: cartState.total,
-          initialReference:
-              selection.value?.method == method
-                  ? selection.value?.reference
-                  : null,
-        );
-        if (reference != null) {
-          selection.value = _PaymentSelection(
-            method: method,
-            reference: reference,
-          );
-        }
-      }
-    }
-
+    // Confirming in a method's sheet is the confirmation, so it pays straight
+    // away. The bottom button stays for a retry after a failed attempt.
     Future<void> processPayment() async {
+      if (isProcessing.value) return;
       final current = selection.value;
       if (current == null) return;
 
@@ -144,17 +112,13 @@ class PaymentScreen extends HookConsumerWidget {
         ref.invalidate(dailyReportProvider);
 
         if (!ref.read(appClockProvider).isVerified) {
-          scaffoldMessengerKey.currentState
-            ?..clearSnackBars()
-            ..showSnackBar(
-              const SnackBar(
-                content: Text(
-                  "Device clock not verified — check this device's date & time settings.",
-                ),
-                backgroundColor: AppColors.warning,
-                duration: Duration(seconds: 5),
-              ),
-            );
+          showAppToast(
+            "Device clock not verified. Check this device's date and time "
+            'settings.',
+            color: AppColors.warning,
+            urgent: true,
+            duration: const Duration(seconds: 5),
+          );
         }
 
         if (context.mounted) {
@@ -172,6 +136,43 @@ class PaymentScreen extends HookConsumerWidget {
         }
       } finally {
         isProcessing.value = false;
+      }
+    }
+
+    Future<void> pickMethod(String method, String displayName) async {
+      if (method == 'cash') {
+        final cashReceived = await showCashPaymentSheet(
+          context,
+          totalDue: cartState.total,
+          initialCashReceived:
+              selection.value?.method == 'cash'
+                  ? selection.value?.cashReceived
+                  : null,
+        );
+        if (cashReceived != null) {
+          selection.value = _PaymentSelection(
+            method: method,
+            cashReceived: cashReceived,
+          );
+          await processPayment();
+        }
+      } else {
+        final reference = await showReferencePaymentSheet(
+          context,
+          methodLabel: displayName,
+          totalDue: cartState.total,
+          initialReference:
+              selection.value?.method == method
+                  ? selection.value?.reference
+                  : null,
+        );
+        if (reference != null) {
+          selection.value = _PaymentSelection(
+            method: method,
+            reference: reference,
+          );
+          await processPayment();
+        }
       }
     }
 
@@ -216,7 +217,9 @@ class PaymentScreen extends HookConsumerWidget {
           const Gap(AppSpacing.xxl),
         ],
       ),
-      bottomNavigationBar: Container(
+      // Only after a failed attempt: a successful sheet confirmation has
+      // already paid, so there is nothing left to confirm.
+      bottomNavigationBar: selection.value == null ? null : Container(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.lg,
           AppSpacing.md,
@@ -340,10 +343,7 @@ class _SummaryLineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name =
-        item.variantName.isEmpty
-            ? item.productName
-            : '${item.productName} (${item.variantName})';
+    final name = item.displayName;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),

@@ -114,6 +114,50 @@ abstract final class ReceiptPrintDocument {
     return instructions;
   }
 
+  /// Receipt items and header without prices, totals or payment.
+  static List<PrintInstruction> buildOrderSlip(
+    Receipt receipt, {
+    String? storeName,
+    String? terminalName,
+  }) {
+    final instructions = <PrintInstruction>[];
+
+    if (storeName != null && storeName.isNotEmpty) {
+      instructions.add(
+        PrintText(storeName, align: PrintAlign.center, bold: true),
+      );
+    }
+    instructions.add(
+      const PrintText('ORDER SLIP', align: PrintAlign.center, bold: true),
+    );
+    instructions.add(
+      PrintText('********************', align: PrintAlign.center),
+    );
+    _addDocumentInfo(instructions, receipt, terminalName);
+    instructions.add(
+      PrintText('********************', align: PrintAlign.center),
+    );
+    for (final category in receipt.itemsByCategory) {
+      instructions.add(PrintText(category.name, bold: true));
+      for (final item in category.items) {
+        final prefix = item.isMain ? '' : '  ';
+        instructions.add(PrintText('$prefix${item.quantity} ${item.description}'));
+      }
+    }
+    if (receipt.isVoided) {
+      instructions.add(
+        PrintText('********************', align: PrintAlign.center),
+      );
+      instructions.add(
+        const PrintText('VOID', bold: true, align: PrintAlign.center),
+      );
+    }
+    instructions.add(const PrintFeed(1));
+    instructions.add(const PrintFeed(3));
+
+    return instructions;
+  }
+
   static void _addStoreInfo(
     List<PrintInstruction> instructions,
     String? storeName,

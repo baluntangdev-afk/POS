@@ -37,12 +37,7 @@ class StoreDetailsDialog extends HookConsumerWidget {
     final info = ref.read(storeInfoProvider).value;
 
     final formKey = useMemoized(GlobalKey<FormState>.new);
-    final storeIdCtrl = useTextEditingController(
-      text:
-          (info?.storeId.isNotEmpty ?? false)
-              ? info!.storeId
-              : generateStoreId(),
-    );
+    final storeIdCtrl = useTextEditingController(text: info?.storeId ?? '');
     final nameCtrl = useTextEditingController(text: info?.storeName ?? '');
     final addressCtrl = useTextEditingController(text: info?.address ?? '');
     final tinCtrl = useTextEditingController(text: info?.tin ?? '');
@@ -62,7 +57,7 @@ class StoreDetailsDialog extends HookConsumerWidget {
         newStoreId: storeIdCtrl.text.trim(),
       );
       try {
-        await ref
+        final verifiedOnline = await ref
             .read(storeInfoProvider.notifier)
             .save(
               storeId: storeIdCtrl.text.trim(),
@@ -73,6 +68,8 @@ class StoreDetailsDialog extends HookConsumerWidget {
               taxRate: info?.taxRate ?? 0.0,
               currency: info?.currency ?? 'PHP',
               receiptFooter: info?.receiptFooter ?? '',
+              // A new store with no connection yet must not be stuck here.
+              allowOfflineSetup: true,
             );
         // Show the transfer offer, if any, while this dialog is still on
         // screen — popping first would leave `context` unmounted before
@@ -80,7 +77,22 @@ class StoreDetailsDialog extends HookConsumerWidget {
         if (offerDataTransfer && context.mounted) {
           await maybeOfferDataTransfer(context, ref);
         }
-        if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+        if (!context.mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        Navigator.of(context, rootNavigator: true).pop();
+        if (!verifiedOnline) {
+          messenger
+            ..clearSnackBars()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text(
+                  "Saved on this device. Couldn't reach the server to verify "
+                  'the store ID, so finish setup once you are back online.',
+                ),
+                duration: Duration(seconds: 6),
+              ),
+            );
+        }
       } catch (e) {
         errorMessage.value = storeSaveErrorMessage(e);
         isSubmitting.value = false;
@@ -131,10 +143,13 @@ class StoreDetailsDialog extends HookConsumerWidget {
                         controller: storeIdCtrl,
                         decoration: InputDecoration(
                           labelText: 'Store ID',
+                          hintText: 'From your Cartivo account',
+                          helperText:
+                              'Use the Store ID shown in your Cartivo account.',
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             icon: const Icon(Icons.refresh),
-                            tooltip: 'Generate a new ID',
+                            tooltip: 'Generate an ID (only without a Cartivo account)',
                             onPressed:
                                 () => storeIdCtrl.text = generateStoreId(),
                           ),
@@ -151,6 +166,8 @@ class StoreDetailsDialog extends HookConsumerWidget {
                         controller: nameCtrl,
                         decoration: const InputDecoration(
                           labelText: 'Store Name',
+                          helperText:
+                              'Your Cartivo account may replace this name.',
                           border: OutlineInputBorder(),
                         ),
                         textCapitalization: TextCapitalization.words,

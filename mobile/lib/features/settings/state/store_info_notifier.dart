@@ -259,6 +259,10 @@ class PaymentMethodsNotifier
   }
 
   Future<void> delete(int id) async {
+    final method = (state.value ?? const []).where((m) => m.id == id).firstOrNull;
+    if (method != null && method.label.toLowerCase() == 'cash') {
+      throw StateError('Cash cannot be removed.');
+    }
     final db = ref.read(databaseProvider);
     await db.storeInfoDao.deletePaymentMethod(id);
     await refresh();

@@ -60,10 +60,18 @@ InterceptorsWrapper _serverTimeInterceptor(AppClock appClock) => InterceptorsWra
   },
 );
 
+// A stalled request on dead Wi-Fi otherwise hangs sync and the order feed
+// forever; a timeout surfaces as a network error the callers already retry.
+BaseOptions _ordersServerOptions(String baseUrl) => BaseOptions(
+      baseUrl: baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+    );
+
 final dpoSocketApiClientProvider = Provider<Dio>((ref) {
   final baseUrl = ref.watch(ordersServerUrlProvider);
   final appClock = ref.watch(appClockProvider);
-  return Dio(BaseOptions(baseUrl: baseUrl))
+  return Dio(_ordersServerOptions(baseUrl))
     ..interceptors.add(ref.watch(webhookTokenInterceptorProvider))
     ..interceptors.add(_serverTimeInterceptor(appClock))
     ..interceptors.add(_apiLogInterceptor());
@@ -71,7 +79,7 @@ final dpoSocketApiClientProvider = Provider<Dio>((ref) {
 
 final ordersAuthRefreshApiClientProvider = Provider<Dio>((ref) {
   final baseUrl = ref.watch(ordersServerUrlProvider);
-  return Dio(BaseOptions(baseUrl: baseUrl))
+  return Dio(_ordersServerOptions(baseUrl))
     ..interceptors.add(_apiLogInterceptor());
 });
 
@@ -80,7 +88,7 @@ final ordersAuthRefreshApiClientProvider = Provider<Dio>((ref) {
 /// 401 → `/auth/token` refresh-and-retry would be wrong here.
 final deviceTokenApiClientProvider = Provider<Dio>((ref) {
   final baseUrl = ref.watch(ordersServerUrlProvider);
-  return Dio(BaseOptions(baseUrl: baseUrl))
+  return Dio(_ordersServerOptions(baseUrl))
     ..interceptors.add(_apiLogInterceptor());
 });
 

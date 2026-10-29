@@ -25,7 +25,7 @@ private const val BIND_TIMEOUT_SECONDS = 3L
 private const val PRINTER_STATUS_SUCCESS = 0
 private const val TAG = "NyxPrinterPlugin"
 
-// The Bluetooth print path targets PaperSize.mm80. 32 chars/line (a 58mm-paper
+// The line width targets 80mm paper. 32 chars/line (a 58mm-paper
 // assumption) left the right-hand column short of the actual page width, but
 // never wrapped; 48 overshot the printer's actual physical capacity and
 // caused it to auto-wrap rows onto a second line, breaking the padding-based
@@ -212,8 +212,7 @@ class NyxPrinterPlugin : FlutterPlugin {
     // right-aligned column lands flush against the right edge of that
     // slot. A row is only joined into one physical line when every column
     // shares the same "bold"; otherwise each column is printed with its
-    // own style on its own line. Matches the Bluetooth ESC/POS path
-    // (print_service.dart's _generateRowBytes).
+    // own style on its own line.
     private fun writeRow(
         binder: IBinder,
         columns: List<Map<String, Any?>>,

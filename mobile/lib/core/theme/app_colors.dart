@@ -18,7 +18,10 @@ abstract final class AppColors {
   // Text
   static const textPrimary = Color(0xFF1A1A1A);
   static const textSecondary = Color(0xFF6B6B6B);
+  // Placeholder and disabled-control grey only (about 2.2:1 on white).
   static const textDisabled = Color(0xFFB0B0B0);
+  // Real content that is quieter than textSecondary (4.5:1 on white).
+  static const textMuted = Color(0xFF767676);
   static const textOnPrimary = Color(0xFFFFFFFF);
 
   // Status
@@ -28,6 +31,8 @@ abstract final class AppColors {
   static const errorLight = Color(0xFFFFEBEE);
   static const warning = Color(0xFFE65100);
   static const warningLight = Color(0xFFFFF3E0);
+  static const info = Color(0xFF1565C0);
+  static const infoLight = Color(0xFFE3F2FD);
 
   // UI
   static const divider = Color(0xFFE0DDD8);

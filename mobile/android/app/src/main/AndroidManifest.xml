@@ -1,11 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Bluetooth printer discovery/pairing. Legacy trio is only needed pre-Android 12;
-         BLUETOOTH_SCAN/BLUETOOTH_CONNECT replace them on API 31+. -->
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Release builds have no INTERNET unless declared here (Flutter only adds it to debug/profile). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Local notifications for incoming live orders (Android 13+ requires runtime consent too). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application

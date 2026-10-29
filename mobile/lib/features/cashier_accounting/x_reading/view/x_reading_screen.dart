@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../reports/view/report_preview_widgets.dart';
+import '../../shared/confirm_close_reading.dart';
 import '../entities/x_reading_data.dart';
 import '../state/x_reading_notifier.dart';
 
@@ -26,21 +27,15 @@ class XReadingScreen extends HookConsumerWidget {
       final data = dataAsync.value;
       if (data == null || isClosing.value) return;
 
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Close X-Reading?'),
-          content: const Text(
-            'This will close the current period and start a fresh one. '
-            'This action cannot be undone.',
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Close & Print')),
-          ],
-        ),
+      final confirmed = await confirmCloseReading(
+        context,
+        reading: 'X-Reading',
+        transactionCount: data.transactionCount,
+        total: data.totalSales,
+        storeWide: false,
+        confirmLabel: 'Close & Print',
       );
-      if (confirmed != true) return;
+      if (!confirmed) return;
 
       isClosing.value = true;
       try {
@@ -88,6 +83,54 @@ class XReadingScreen extends HookConsumerWidget {
         data: (data) => Column(
           children: [
             Expanded(child: XReadingReportBody(data: data)),
+            if (!canClose)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Text(
+                  'Nothing to close yet. Make a sale first.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            if (canClose)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: AppSpacing.touchMin,
+                  child: OutlinedButton.icon(
+                    onPressed: isClosing.value
+                        ? null
+                        : () async {
+                            final printed = await PrintService.printXReading(data);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  printed
+                                      ? 'Printed. The reading is still open.'
+                                      : 'Printing failed. Check the printer connection.',
+                                ),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.print_outlined),
+                    label: const Text('Print without closing'),
+                  ),
+                ),
+              ),
             SafeArea(
               top: false,
               child: Padding(

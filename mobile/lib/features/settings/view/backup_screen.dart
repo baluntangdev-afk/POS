@@ -25,15 +25,27 @@ class BackupScreen extends HookConsumerWidget {
       isWorking.value = true;
       try {
         final db = ref.read(databaseProvider);
-        await BackupService.createBackup(db);
+        final file = await BackupService.createBackup(db);
         ref.invalidate(lastBackupAtProvider);
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Backup created successfully.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Saved ${file.uri.pathSegments.last} to Downloads, in the '
+              'POS Backups folder.',
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
       } catch (e) {
+        debugPrint('[Backup] failed: $e');
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Backup failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't create the backup. Try again."),
+            backgroundColor: AppColors.error,
+          ),
+        );
       } finally {
         isWorking.value = false;
       }
@@ -64,13 +76,16 @@ class BackupScreen extends HookConsumerWidget {
             loading: isWorking.value,
             onTap: backUpNow,
           ),
-          const Gap(AppSpacing.sm),
+          const Gap(AppSpacing.lg),
           _ActionTile(
             icon: Icons.restore_rounded,
             title: 'Restore Data',
-            subtitle: 'Replace all data on this device from a backup file',
+            subtitle:
+                'Replaces everything on this device with a backup. This '
+                'cannot be undone.',
             enabled: true,
             loading: false,
+            danger: true,
             onTap: () => showDialog<void>(
               context: context,
               barrierDismissible: false,
@@ -89,6 +104,7 @@ class _ActionTile extends StatelessWidget {
   final String subtitle;
   final bool enabled;
   final bool loading;
+  final bool danger;
   final VoidCallback onTap;
 
   const _ActionTile({
@@ -98,15 +114,21 @@ class _ActionTile extends StatelessWidget {
     required this.enabled,
     required this.loading,
     required this.onTap,
+    this.danger = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = danger ? AppColors.error : AppColors.primary;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         boxShadow: AppShadows.card,
+        border:
+            danger
+                ? Border.all(color: AppColors.error.withValues(alpha: 0.35))
+                : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -120,7 +142,7 @@ class _ActionTile extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: accent.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
             child: loading
@@ -128,9 +150,14 @@ class _ActionTile extends StatelessWidget {
                     padding: EdgeInsets.all(12),
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Icon(icon, color: AppColors.primary, size: 22),
+                : Icon(icon, color: accent, size: 22),
           ),
-          title: Text(title, style: AppTextStyles.headingSm),
+          title: Text(
+            title,
+            style: AppTextStyles.headingSm.copyWith(
+              color: danger ? AppColors.error : null,
+            ),
+          ),
           subtitle: Text(
             subtitle,
             style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),

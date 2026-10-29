@@ -78,18 +78,25 @@ class VoidTransactionDialog extends HookConsumerWidget {
       isLoading.value = true;
       error.value = null;
 
-      final authorized = await ref
-          .read(authNotifierProvider.notifier)
-          .verifyPinForUser(authorizer!.id, pin);
+      try {
+        final authorized = await ref
+            .read(authNotifierProvider.notifier)
+            .verifyPinForUser(authorizer!.id, pin);
 
-      if (!authorized) {
+        if (!authorized) {
+          isLoading.value = false;
+          pinCtrl.clear();
+          error.value = 'Invalid PIN or insufficient permissions';
+          return;
+        }
+
+        await ref.read(voidSaleProvider)(saleId: saleId, reason: reason);
+      } catch (e) {
+        debugPrint('[Void] failed for sale $saleId: $e');
         isLoading.value = false;
-        pinCtrl.clear();
-        error.value = 'Invalid PIN or insufficient permissions';
+        error.value = "Couldn't void this transaction. Please try again.";
         return;
       }
-
-      await ref.read(voidSaleProvider)(saleId: saleId, reason: reason);
 
       // A void changes the same figures a sale/refund does, so refresh every
       // view that reads them — otherwise the transactions list (and readings)

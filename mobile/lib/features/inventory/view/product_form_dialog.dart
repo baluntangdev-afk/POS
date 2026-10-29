@@ -619,7 +619,7 @@ class _ModifierGroupsSection extends StatelessWidget {
         if (activeGroups.isEmpty) {
           return Text(
             'No modifier groups yet. Create one from the Modifiers tab.',
-            style: AppTextStyles.bodySm.copyWith(color: AppColors.textDisabled),
+            style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
           );
         }
         return Column(
@@ -798,7 +798,7 @@ class _VariantRowWidget extends StatelessWidget {
                               style: AppTextStyles.labelMd.copyWith(
                                 color: AppColors.secondaryDark,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 10,
+                                fontSize: 12,
                               ),
                             ),
                           ),

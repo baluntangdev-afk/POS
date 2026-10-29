@@ -136,7 +136,7 @@ class _EmptyDonut extends StatelessWidget {
             const Gap(AppSpacing.sm),
             Text(
               'No data available',
-              style: AppTextStyles.bodySm.copyWith(color: AppColors.textDisabled),
+              style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
             ),
           ],
         ),

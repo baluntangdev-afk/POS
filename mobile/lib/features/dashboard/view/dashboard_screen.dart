@@ -8,22 +8,25 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../config/feature_flags.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../widgets/setup_prompt_dialog.dart';
 import '../../auth/state/auth_providers.dart';
 import '../../auth/state/auth_state.dart';
 import '../../live_orders/entities/merchant_device_state.dart';
 import '../../live_orders/entities/orders_feed_state.dart';
-import '../../../core/database/tables/cartivo_sync_state_table.dart';
 import '../../live_orders/state/cartivo_auth_status_provider.dart';
-import '../../live_orders/state/cartivo_products_sync_provider.dart';
 import '../../live_orders/state/merchant_device_notifier.dart';
 import '../../live_orders/state/orders_feed_notifier.dart';
 import '../../live_orders/state/orders_count_provider.dart';
 import '../../live_orders/use_cases/device_registration_status.dart';
 import '../../live_orders/view/cartivo_sync_banner.dart';
 import '../../live_orders/view/device_registration_prompt.dart';
+import '../../../core/services/transaction_sync/transaction_sync_progress_provider.dart';
+import '../../../core/services/transaction_sync/transaction_sync_service.dart'
+    show SyncAllProgress;
+import '../../../core/theme/app_text_styles.dart';
+import '../../../main.dart' show showAppToast;
+import '../../ordering/state/ordering_notifier.dart';
+import 'setup_checklist_card.dart';
 import '../../settings/state/store_info_notifier.dart';
-import '../../users/state/users_notifier.dart';
 import 'store_details_dialog.dart';
 
 class _Tile {
@@ -53,7 +56,7 @@ class _Tile {
 const _kTileNew = _Tile(
   label: 'New Order',
   icon: Icons.shopping_cart_outlined,
-  accent: Color(0xFF1B7A8C),
+  accent: AppColors.primary,
   route: '/order',
 );
 const _kTileTransactions = _Tile(
@@ -118,10 +121,9 @@ class DashboardScreen extends HookConsumerWidget {
     );
     final ordersCount = ref.watch(ordersCountProvider).value ?? 0;
     final cartivoError = ref.watch(cartivoAuthStatusProvider);
+    final syncProgress = ref.watch(transactionSyncProgressProvider);
 
     final isSetupDialogOpen = useRef(false);
-    final hasShownEmployeesDialog = useRef(false);
-    final hasShownProductsDialog = useRef(false);
     final hasShownDeviceStatusToast = useRef(false);
 
     void maybeShowDeviceStatusToast(
@@ -140,128 +142,31 @@ class DashboardScreen extends HookConsumerWidget {
       final toast = deviceStatusToastFor(result);
       if (toast == null) return;
       hasShownDeviceStatusToast.value = true;
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(content: Text(toast.message), backgroundColor: toast.color),
-        );
+      showAppToast(toast.message, color: toast.color, urgent: true);
     }
 
+    // Store details are the one step that blocks everything else. The rest of
+    // setup lives in the checklist card, so nothing pops up on every visit.
     void checkAndShowSetupFlow() {
       if (user?.isAdmin != true) return;
       if (isSetupDialogOpen.value) return;
-
-      void open(Future<void> future) {
-        isSetupDialogOpen.value = true;
-        unawaited(
-          future.whenComplete(() {
-            isSetupDialogOpen.value = false;
-            checkAndShowSetupFlow();
-          }),
-        );
-      }
-
-      // Step 1 — store details (mandatory)
       final storeState = ref.read(storeInfoProvider);
       if (storeState.isLoading || storeState.hasError) return;
       final info = storeState.value;
-      if (info == null) return;
-      if (info.storeName.trim().isEmpty) {
-        open(
-          showStoreDetailsDialog(
-            context,
-            onSignOut: () => ref.read(authNotifierProvider.notifier).logout(),
-          ),
-        );
-        return;
-      }
-
-      // Step 2 — employees (skippable)
-      if (!hasShownEmployeesDialog.value) {
-        final usersState = ref.read(usersProvider);
-        if (usersState.isLoading || usersState.hasError) return;
-        final users = usersState.value;
-        if (users == null) return;
-        if (users.length <= 1) {
-          hasShownEmployeesDialog.value = true;
-          open(
-            showSetupPromptDialog(
-              context,
-              title: 'No Employees Added',
-              message:
-                  'No employee accounts have been set up yet. '
-                  'Add one now, or skip and set them up later from Users.',
-              type: SetupPromptType.warning,
-              primaryButtonText: 'Add Employee',
-              secondaryButtonText: 'Sign Out',
-              tertiaryButtonText: 'Skip for now',
-              barrierDismissible: false,
-              onPrimaryPressed: () {
-                Navigator.of(context, rootNavigator: true).pop();
-                context.push('/users');
-              },
-              onSecondaryPressed: () {
-                Navigator.of(context, rootNavigator: true).pop();
-                ref.read(authNotifierProvider.notifier).logout();
-              },
-              onTertiaryPressed: () {
-                Navigator.of(context, rootNavigator: true).pop();
-              },
-            ),
-          );
-          return;
-        }
-      }
-
-      // Step 3 — Cartivo products (skippable)
-      if (hasShownProductsDialog.value) return;
-      if (ref.read(cartivoProductsSyncProvider) != null) return;
-      final countState = ref.read(cartivoProductCountProvider);
-      final syncState = ref.read(cartivoSyncStateProvider);
-      if (countState.isLoading || syncState.isLoading) return;
-      // No sync row yet means the first sync hasn't started.
-      final status = syncState.value?.status;
-      if (status == null || status == CartivoSyncStatus.syncing) return;
-      if ((countState.value ?? 0) > 0) return;
-
-      hasShownProductsDialog.value = true;
-      open(
-        showSetupPromptDialog(
+      if (info == null || info.storeName.trim().isNotEmpty) return;
+      isSetupDialogOpen.value = true;
+      unawaited(
+        showStoreDetailsDialog(
           context,
-          title: 'No Products Synced',
-          message:
-              'No Cartivo products have been downloaded yet. '
-              'Sync now to start selling.',
-          type: SetupPromptType.warning,
-          primaryButtonText: 'Sync Now',
-          secondaryButtonText: 'Sign Out',
-          tertiaryButtonText: 'Skip for now',
-          barrierDismissible: false,
-          onPrimaryPressed: () {
-            Navigator.of(context, rootNavigator: true).pop();
-            unawaited(ref.read(cartivoProductsSyncProvider.notifier).retry());
-          },
-          onSecondaryPressed: () {
-            Navigator.of(context, rootNavigator: true).pop();
-            ref.read(authNotifierProvider.notifier).logout();
-          },
-          onTertiaryPressed: () {
-            Navigator.of(context, rootNavigator: true).pop();
-          },
-        ),
+          onSignOut: () => ref.read(authNotifierProvider.notifier).logout(),
+        ).whenComplete(() {
+          isSetupDialogOpen.value = false;
+          checkAndShowSetupFlow();
+        }),
       );
     }
 
     ref.listen(storeInfoProvider, (prev, next) => checkAndShowSetupFlow());
-    ref.listen(usersProvider, (prev, next) => checkAndShowSetupFlow());
-    ref.listen(
-      cartivoProductCountProvider,
-      (prev, next) => checkAndShowSetupFlow(),
-    );
-    ref.listen(
-      cartivoSyncStateProvider,
-      (prev, next) => checkAndShowSetupFlow(),
-    );
 
     ref.listen(merchantDeviceNotifierProvider, (prev, next) {
       final result = next.value;
@@ -300,21 +205,26 @@ class DashboardScreen extends HookConsumerWidget {
       return null;
     }, const []);
 
+    // Items left in an unfinished order, so a kept cart is never invisible.
+    final heldItems = ref.watch(
+      orderingProvider.select((s) => s.value?.sale.totalQuantity ?? 0),
+    );
+
     final tiles = [
-      _kTileNew,
+      _kTileNew.copyWith(badge: heldItems > 0 ? heldItems : null),
       _kTileTransactions,
       // if (isAdmin) _kTileInventory,
       // _kTileReports hidden for now
       _kTileCashierAccounting,
       _kTileOrders.copyWith(badge: ordersCount > 0 ? ordersCount : null),
-      _kTileSettings,
+      if (user?.isAdminOrSupervisor == true) _kTileSettings,
       if (isAdmin) _kTileUsers,
     ];
 
     final firstName = (user?.name ?? '').trim().split(RegExp(r'\s+')).first;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F1ED),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -325,9 +235,10 @@ class DashboardScreen extends HookConsumerWidget {
               feedConnection: feedConnection,
               onSignOut: () => ref.read(authNotifierProvider.notifier).logout(),
             ),
-            if (cartivoError != null)
+            if (isAdmin && cartivoError != null)
               _CartivoErrorBanner(message: cartivoError),
             const CartivoSyncBanner(showFailure: false),
+            if (syncProgress != null) _SyncProgressBar(progress: syncProgress),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -353,11 +264,17 @@ class DashboardScreen extends HookConsumerWidget {
                         constraints: const BoxConstraints(
                           maxWidth: _kGridMaxWidth,
                         ),
-                        child: _TileGrid(
-                          tiles: tiles,
-                          cols: cols,
-                          gap: gap,
-                          entrance: entrance,
+                        child: Column(
+                          children: [
+                            if (user?.isAdmin == true)
+                              const SetupChecklistCard(),
+                            _TileGrid(
+                              tiles: tiles,
+                              cols: cols,
+                              gap: gap,
+                              entrance: entrance,
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -367,6 +284,41 @@ class DashboardScreen extends HookConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// Syncing used to raise a five minute snackbar over whatever was on screen;
+// this is a quiet line that only shows here, while a sync is running.
+class _SyncProgressBar extends StatelessWidget {
+  final SyncAllProgress progress;
+
+  const _SyncProgressBar({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppColors.primary.withValues(alpha: 0.08),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            'Syncing transactions '
+            '${progress.currentBatch}/${progress.totalBatches}',
+            style: AppTextStyles.bodySm.copyWith(color: AppColors.primary),
+          ),
+        ],
       ),
     );
   }
@@ -549,7 +501,7 @@ class _BrandBlock extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: AppColors.textSecondary,
               ),
@@ -613,7 +565,7 @@ class _LiveOrdersStatusPill extends StatelessWidget {
             label,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 9,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: color,
             ),
@@ -637,7 +589,7 @@ class _Brand extends StatelessWidget {
           height: 34,
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF2A9BB0), Color(0xFF1B7A8C)],
+              colors: [Color(0xFF2A9BB0), AppColors.primary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -659,7 +611,7 @@ class _Brand extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A1A1A),
+                  color: AppColors.textPrimary,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -669,7 +621,7 @@ class _Brand extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1B7A8C),
+                  color: AppColors.primary,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -715,7 +667,7 @@ class _UserPill extends StatelessWidget {
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
-                colors: [Color(0xFF2A9BB0), Color(0xFF1B7A8C)],
+                colors: [Color(0xFF2A9BB0), AppColors.primary],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -725,7 +677,7 @@ class _UserPill extends StatelessWidget {
                 _initials,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -743,7 +695,7 @@ class _UserPill extends StatelessWidget {
                     fontFamily: 'Inter',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1A1A1A),
+                    color: AppColors.textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -756,8 +708,8 @@ class _UserPill extends StatelessWidget {
                   },
                   style: const TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 10,
-                    color: Color(0xFF1B7A8C),
+                    fontSize: 12,
+                    color: AppColors.primary,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -873,7 +825,11 @@ class _TileCard extends HookWidget {
           ),
         );
       },
-      child: GestureDetector(
+      child: Semantics(
+        button: true,
+        label: tile.badge == null ? tile.label : '${tile.label}, ${tile.badge}',
+        excludeSemantics: true,
+        child: GestureDetector(
         onTapDown: (_) => isPressed.value = true,
         onTapUp: (_) {
           isPressed.value = false;
@@ -944,7 +900,7 @@ class _TileCard extends HookWidget {
                         fontFamily: 'Inter',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A1A1A),
+                        color: AppColors.textPrimary,
                         letterSpacing: -0.2,
                         height: 1.3,
                       ),
@@ -972,7 +928,7 @@ class _TileCard extends HookWidget {
                       tile.badge! > 99 ? '99+' : '${tile.badge}',
                       style: const TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                         height: 1,
@@ -983,6 +939,7 @@ class _TileCard extends HookWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../config/feature_flags.dart';
 import '../../../core/connectivity/connectivity_status_provider.dart';
 import '../../../core/result/result.dart';
+import '../../../core/services/notifications/order_notifications_service.dart';
 import '../../../data/backend_api/sources/orders_history_api.dart';
 import '../../auth/state/auth_providers.dart';
 import '../../auth/state/auth_state.dart';
@@ -173,7 +174,7 @@ class OrdersFeedNotifier extends AsyncNotifier<OrdersFeedState> {
       await _ensureToken(storeId);
       final deviceToken =
           kSkipDeviceRegistration ? null : await _ensureDeviceToken(storeId);
-      await _syncHistory(storeId);
+      await _syncHistory(storeId, announceNew: true);
       final repository = ref.read(ordersLiveFeedRepositoryProvider);
       final session = repository.connect(storeId, bearerToken: deviceToken);
       _session = session;
@@ -248,36 +249,55 @@ class OrdersFeedNotifier extends AsyncNotifier<OrdersFeedState> {
         text.toLowerCase().contains('forbidden');
   }
 
-  /// Backfills local order history for [storeId] from the REST endpoint,
-  /// rebuilding the local table from the server response: it wipes every
-  /// persisted order for the store and re-inserts whatever the endpoint
-  /// returns. Runs before the socket opens in [_connect] (covering login
+  /// Backfills local order history for [storeId] from the REST endpoint by
+  /// merging it into the local table: every returned order is upserted, and
+  /// only orders that were already stored but the server no longer returns are
+  /// deleted. Runs before the socket opens in [_connect] (covering login
   /// and store-ID changes for free, since both already rebuild this
   /// notifier); also callable standalone via [refreshHistory]. Best-effort:
   /// a failure here doesn't stop the socket from connecting, and doesn't
   /// surface an error to the UI — the screen keeps showing whatever's
   /// already persisted.
   ///
-  /// The wipe and re-insert run in one DB transaction so the Orders screen's
-  /// reactive query re-emits a single time, on commit — the list never
-  /// flashes empty mid-sync. A live socket event that lands after the fetch
-  /// starts but isn't in the response yet is wiped here; it comes back on the
-  /// next sync or the next socket event for that order.
-  Future<void> _syncHistory(String storeId) async {
+  /// The writes run in one DB transaction so the Orders screen's reactive
+  /// query re-emits a single time, on commit. The stored ids are read before
+  /// the fetch, so a live socket event saved while the fetch is in flight is
+  /// never in the delete set.
+  ///
+  /// With [announceNew], orders that are new to this device and still need
+  /// staff raise one summary notification: they arrived while the feed was
+  /// down, so no live event announced them. The first sync after install has
+  /// nothing stored to compare against and stays silent.
+  Future<void> _syncHistory(String storeId, {bool announceNew = false}) async {
     try {
+      final repository = ref.read(orderEventsLocalRepositoryProvider);
+      final known = await repository.orderIdsForStore(storeId);
       final events = await ref
           .read(ordersHistoryApiProvider)
           .fetchEvents(storeId);
       // The history endpoint returns the full per-event log; collapse it to
       // the latest event per order before persisting.
       final orders = latestEventPerOrder(events);
-      final repository = ref.read(orderEventsLocalRepositoryProvider);
+      final returned = {for (final o in orders) o.data.id};
       await repository.runInTransaction(() async {
-        await repository.deleteOrdersForStore(storeId);
         for (final event in orders) {
           await repository.save(event, storeId: storeId);
         }
+        final gone = known.difference(returned);
+        if (gone.isNotEmpty) await repository.deleteOrders(storeId, gone);
       });
+      if (announceNew && known.isNotEmpty) {
+        final fresh = orders.where(
+          (o) => !known.contains(o.data.id) && o.needsAttention,
+        );
+        if (fresh.isNotEmpty) {
+          unawaited(
+            ref
+                .read(orderNotificationsServiceProvider)
+                .notifyNewOrders(fresh.length),
+          );
+        }
+      }
     } catch (e, st) {
       debugPrint('[OrdersFeed] history backfill failed: $e\n$st');
     }

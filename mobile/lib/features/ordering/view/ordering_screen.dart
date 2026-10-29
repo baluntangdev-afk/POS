@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -36,7 +37,6 @@ class OrderingScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     useEffect(() {
       Future.microtask(() async {
-        unawaited(ref.read(orderingProvider.notifier).refresh());
         final sync = ref.read(cartivoProductsSyncProvider.notifier);
         // Offline syncs would fail and flag the banner on every open.
         if (await ref.read(isOnlineProvider.future)) await sync.retry();
@@ -136,11 +136,11 @@ class _PhoneLayout extends HookConsumerWidget {
       builder:
           (ctx) => DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.75,
+            initialChildSize: 0.85,
             minChildSize: 0.4,
             maxChildSize: 0.95,
             builder:
-                (_, controller) => const _CartPanel(scrollController: null),
+                (_, controller) => _CartPanel(scrollController: controller),
           ),
     );
   }
@@ -156,92 +156,39 @@ class _ProductSection extends HookConsumerWidget {
     final controller = useTextEditingController();
     final query = useState('');
     final isSyncing = ref.watch(cartivoProductsSyncProvider) != null;
-    final expanded = useState(false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 5.0,
       children: [
         const CartivoSyncBanner(),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              Widget header({required bool open}) => Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(AppSpacing.radiusXl),
-                  ),
-                  boxShadow: AppShadows.card,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SearchField(
-                      controller: controller,
-                      onChanged: (v) => query.value = v.trim().toLowerCase(),
-                      onClear: () {
-                        controller.clear();
-                        query.value = '';
-                      },
-                      trailing: _RetrySyncButton(isSyncing: isSyncing),
-                    ),
-                    _CategoryChipRow(
-                      query: query.value,
-                      expanded: open,
-                      maxExpandedHeight: constraints.maxHeight * 0.5,
-                      onToggle: () => expanded.value = !expanded.value,
-                    ),
-                    const Gap(AppSpacing.xs),
-                  ],
-                ),
-              );
-
-              return Stack(
-                children: [
-                  // The invisible collapsed header holds the grid's place, so
-                  // the real header can grow over the grid without pushing it.
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 5.0,
-                    children: [
-                      ExcludeFocus(
-                        child: Visibility.maintain(
-                          visible: false,
-                          child: header(open: false),
-                        ),
-                      ),
-                      Expanded(child: _ProductGrid(query: query.value)),
-                    ],
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      ignoring: !expanded.value,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => expanded.value = false,
-                        child: AnimatedOpacity(
-                          opacity: expanded.value ? 1 : 0,
-                          duration: const Duration(milliseconds: 260),
-                          child: ColoredBox(
-                            color: Colors.black.withValues(alpha: 0.18),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: header(open: expanded.value),
-                  ),
-                ],
-              );
-            },
+        Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(AppSpacing.radiusXl),
+            ),
+            boxShadow: AppShadows.card,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SearchField(
+                controller: controller,
+                onChanged: (v) => query.value = v.trim().toLowerCase(),
+                onClear: () {
+                  controller.clear();
+                  query.value = '';
+                },
+                trailing: _RetrySyncButton(isSyncing: isSyncing),
+              ),
+              _CategoryChipRow(query: query.value),
+              const Gap(AppSpacing.xs),
+            ],
           ),
         ),
+        Expanded(child: _ProductGrid(query: query.value)),
       ],
     );
   }
@@ -439,7 +386,6 @@ class _StoreHeader extends ConsumerWidget {
 
 // ── Category chips ─────────────────────────────────────────────────────────────
 
-const _collapsedRows = 2;
 const _chipHeight = 44.0;
 
 typedef _Entry = ({String? id, String label});
@@ -482,168 +428,51 @@ typedef _Entry = ({String? id, String label});
   );
 }
 
-({List<int> order, int visible}) _arrangeCategories(
-  BuildContext context,
-  List<_Entry> entries,
-  String? selectedId,
-  double width,
-) {
-  final inner = width - AppSpacing.lg * 2;
-  final widths = [for (final e in entries) _chipWidth(context, e.label)];
-  final moreWidth = _chipWidth(
-    context,
-    '+${entries.length} more',
-    hasIcon: true,
-  );
-
-  var order = List<int>.generate(entries.length, (i) => i);
-  var visible = _fitCount([for (final i in order) widths[i]], inner, moreWidth);
-
-  final selectedIndex = entries.indexWhere((e) => e.id == selectedId);
-  if (selectedIndex >= visible) {
-    order = [
-      0,
-      selectedIndex,
-      ...order.skip(1).where((i) => i != selectedIndex),
-    ];
-    visible = _fitCount([for (final i in order) widths[i]], inner, moreWidth);
-  }
-  return (order: order, visible: visible);
-}
-
-// Two rows of chips plus a toggle. Expanded, it lists every category and the
-// parent header grows to wrap them (the first chips never move).
+// One scrolling row: a long category list stays a single line instead of
+// wrapping into rows that eat the product grid.
 class _CategoryChipRow extends ConsumerWidget {
   final String query;
-  final bool expanded;
-  final double maxExpandedHeight;
-  final VoidCallback onToggle;
 
-  const _CategoryChipRow({
-    required this.query,
-    required this.expanded,
-    required this.maxExpandedHeight,
-    required this.onToggle,
-  });
+  const _CategoryChipRow({required this.query});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:entries, :selectedId) = _watchCategories(ref, query);
     if (entries.isEmpty) return const SizedBox.shrink();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final (:order, :visible) = _arrangeCategories(
-          context,
-          entries,
-          selectedId,
-          constraints.maxWidth,
-        );
-
-        return AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: expanded ? maxExpandedHeight : double.infinity,
+    return SizedBox(
+      height: _chipHeight + AppSpacing.sm * 2,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        itemCount: entries.length,
+        separatorBuilder: (_, _) => const Gap(AppSpacing.sm),
+        itemBuilder:
+            (_, i) => _Chip(
+              label: entries[i].label,
+              isSelected: selectedId == entries[i].id,
+              onTap:
+                  () => ref
+                      .read(orderingProvider.notifier)
+                      .selectGroup(entries[i].id),
             ),
-            child: SingleChildScrollView(
-              physics: expanded ? null : const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.sm,
-              ),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final i in expanded ? order : order.take(visible))
-                    _Chip(
-                      label: entries[i].label,
-                      isSelected: selectedId == entries[i].id,
-                      onTap: () {
-                        ref
-                            .read(orderingProvider.notifier)
-                            .selectGroup(entries[i].id);
-                        if (expanded) onToggle();
-                      },
-                    ),
-                  if (visible < entries.length)
-                    _Chip(
-                      label:
-                          expanded
-                              ? 'Show less'
-                              : '+${entries.length - visible} more',
-                      icon:
-                          expanded
-                              ? Icons.expand_less_rounded
-                              : Icons.expand_more_rounded,
-                      isSelected: false,
-                      onTap: onToggle,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      ),
     );
   }
-}
-
-double _chipWidth(BuildContext context, String label, {bool hasIcon = false}) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: label,
-      style: AppTextStyles.labelMd.copyWith(fontWeight: FontWeight.w700),
-    ),
-    textDirection: TextDirection.ltr,
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width.ceilToDouble() + AppSpacing.md * 2 + (hasIcon ? 22 : 0);
-}
-
-int _wrapRows(List<double> widths, double maxWidth) {
-  var rows = 1;
-  var x = 0.0;
-  for (final w in widths) {
-    final next = x == 0 ? w : x + AppSpacing.sm + w;
-    if (next > maxWidth && x != 0) {
-      rows++;
-      x = w;
-    } else {
-      x = next;
-    }
-  }
-  return rows;
-}
-
-// How many chips fit in the collapsed rows, leaving room for the "more" chip.
-int _fitCount(List<double> widths, double maxWidth, double moreWidth) {
-  if (_wrapRows(widths, maxWidth) <= _collapsedRows) return widths.length;
-  var n = widths.length;
-  while (n > 0 &&
-      _wrapRows([...widths.take(n), moreWidth], maxWidth) > _collapsedRows) {
-    n--;
-  }
-  return n;
 }
 
 class _Chip extends StatelessWidget {
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
-  final IconData? icon;
 
   const _Chip({
     required this.label,
     required this.isSelected,
     required this.onTap,
-    this.icon,
   });
 
   @override
@@ -680,17 +509,10 @@ class _Chip extends StatelessWidget {
               Text(
                 label,
                 style: AppTextStyles.labelMd.copyWith(
-                  color: icon != null ? AppColors.primary : color,
-                  fontWeight:
-                      isSelected || icon != null
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                  color: color,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-              if (icon != null) ...[
-                const Gap(AppSpacing.xs),
-                Icon(icon, size: 18, color: AppColors.primary),
-              ],
             ],
           ),
         ),
@@ -721,7 +543,9 @@ class _ProductGrid extends ConsumerWidget {
       ),
     );
 
+    // A background sync reload keeps the grid on screen instead of blanking it.
     return state.when(
+      skipLoadingOnReload: true,
       loading: () => const Center(child: CircularProgressIndicator()),
       error:
           (e, _) => Center(
@@ -751,6 +575,11 @@ class _ProductGrid extends ConsumerWidget {
           ),
       data: (catalog) {
         final groupById = {for (final g in catalog.groups) g.id: g.name};
+        // Without any photo a card is just a placeholder, so drop the image
+        // block and fit twice as many products per screen.
+        final compact = !catalog.allProducts.any(
+          (p) => (p.imageUrl ?? '').isNotEmpty,
+        );
 
         final products =
             catalog.allProducts.where((p) {
@@ -832,7 +661,7 @@ class _ProductGrid extends ConsumerWidget {
                 ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: cols,
-                  childAspectRatio: 0.68,
+                  mainAxisExtent: compact ? 112 : 212,
                   crossAxisSpacing: AppSpacing.sm,
                   mainAxisSpacing: AppSpacing.sm,
                 ),
@@ -842,6 +671,7 @@ class _ProductGrid extends ConsumerWidget {
                       child: _ProductCard(
                         product: orderedProducts[i],
                         groupName: groupById[orderedProducts[i].groupId] ?? '',
+                        compact: compact,
                       ),
                     ),
               ),
@@ -853,16 +683,142 @@ class _ProductGrid extends ConsumerWidget {
   }
 }
 
-class _ProductCard extends ConsumerWidget {
+LineItem _quickAddItem(
+  OrderProduct product,
+  String groupName,
+  OrderVariant variant,
+) => LineItem(
+  id: '${product.id}_${DateTime.now().microsecondsSinceEpoch}',
+  productId: product.id,
+  productName: product.name,
+  groupName: groupName,
+  imageUrl: product.imageUrl,
+  basePrice: variant.price,
+  quantity: 1,
+  modifiers: const [],
+  variantName: variant.name,
+);
+
+class _ProductCard extends HookConsumerWidget {
   final OrderProduct product;
   final String groupName;
+  final bool compact;
 
-  const _ProductCard({required this.product, required this.groupName});
+  const _ProductCard({
+    required this.product,
+    required this.groupName,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final soldOut = !product.isAvailable;
+    final justAdded = useState(false);
     const radius = 20.0;
+
+    Future<void> openSheet() async {
+      final item = await showModifierDialog(
+        context,
+        product: product,
+        groupName: groupName,
+      );
+      if (item != null) {
+        ref.read(orderingProvider.notifier).addItem(item);
+      }
+    }
+
+    // One sellable option means nothing to choose, so a tap adds it. Several
+    // options still open the sheet, and a long press opens it for quantity
+    // and notes.
+    Future<void> onTap() async {
+      final sellable = product.variants.where((v) => v.isAvailable).toList();
+      if (sellable.length != 1) return openSheet();
+      unawaited(HapticFeedback.lightImpact());
+      ref
+          .read(orderingProvider.notifier)
+          .addItem(_quickAddItem(product, groupName, sellable.first));
+      justAdded.value = true;
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (context.mounted) justAdded.value = false;
+    }
+
+    Widget details({required bool fill}) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+      child: Column(
+        mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (groupName.isNotEmpty)
+            Text(
+              groupName.toUpperCase(),
+              style: AppTextStyles.labelMd.copyWith(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                letterSpacing: 0.8,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          const Gap(2),
+          // Two lines of height are always reserved so every photo is the
+          // same size whatever the name length.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
+            child: Text(
+              product.name,
+              style: AppTextStyles.labelLg.copyWith(
+                fontWeight: FontWeight.w600,
+                color: soldOut ? AppColors.textDisabled : AppColors.textPrimary,
+                height: 1.2,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (fill) const Spacer() else const Gap(6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '₱${product.price.toStringAsFixed(2)}',
+                  style: AppTextStyles.labelLg.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color:
+                        soldOut ? AppColors.textDisabled : AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (!soldOut)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color:
+                        justAdded.value ? AppColors.success : AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    justAdded.value ? Icons.check_rounded : Icons.add_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                )
+              else if (compact)
+                Text(
+                  'Sold out',
+                  style: AppTextStyles.labelMd.copyWith(color: AppColors.textMuted),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -875,141 +831,63 @@ class _ProductCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(radius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap:
-              soldOut
-                  ? null
-                  : () async {
-                    final item = await showModifierDialog(
-                      context,
-                      product: product,
-                      groupName: groupName,
-                    );
-                    if (item != null) {
-                      ref.read(orderingProvider.notifier).addItem(item);
-                    }
-                  },
+          onTap: soldOut ? null : onTap,
+          onLongPress: soldOut ? null : openSheet,
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  flex: 5,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(radius - 8),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ColorFiltered(
-                          colorFilter:
-                              soldOut
-                                  ? const ColorFilter.mode(
-                                    Colors.grey,
-                                    BlendMode.saturation,
-                                  )
-                                  : const ColorFilter.mode(
-                                    Colors.transparent,
-                                    BlendMode.dst,
-                                  ),
-                          child: _ProductImage(imageUrl: product.imageUrl),
-                        ),
-                        if (soldOut)
-                          Container(
-                            color: Colors.white.withValues(alpha: 0.6),
-                            alignment: Alignment.center,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.textPrimary,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                'Sold out',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (groupName.isNotEmpty)
-                          Text(
-                            groupName.toUpperCase(),
-                            style: AppTextStyles.labelMd.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: 10,
-                              letterSpacing: 0.8,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        const Gap(2),
-                        Text(
-                          product.name,
-                          style: AppTextStyles.labelLg.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color:
+                if (!compact)
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(radius - 8),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ColorFiltered(
+                            colorFilter:
                                 soldOut
-                                    ? AppColors.textDisabled
-                                    : AppColors.textPrimary,
-                            height: 1.2,
+                                    ? const ColorFilter.mode(
+                                      Colors.grey,
+                                      BlendMode.saturation,
+                                    )
+                                    : const ColorFilter.mode(
+                                      Colors.transparent,
+                                      BlendMode.dst,
+                                    ),
+                            child: _ProductImage(imageUrl: product.imageUrl),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '₱${product.price.toStringAsFixed(2)}',
-                                style: AppTextStyles.labelLg.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                  color:
-                                      soldOut
-                                          ? AppColors.textDisabled
-                                          : AppColors.textPrimary,
+                          if (soldOut)
+                            Container(
+                              color: Colors.white.withValues(alpha: 0.6),
+                              alignment: Alignment.center,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                decoration: BoxDecoration(
+                                  color: AppColors.textPrimary,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  'Sold out',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
                             ),
-                            if (!soldOut)
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.add_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                if (compact)
+                  Expanded(child: details(fill: true))
+                else
+                  details(fill: false),
               ],
             ),
           ),
@@ -1272,8 +1150,39 @@ class _CartPanel extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(orderingProvider.select((s) => s.value));
-
     final items = state?.sale.items ?? const [];
+    final removed = useState<LineItem?>(null);
+
+    Future<void> confirmClear() async {
+      final count = state?.sale.totalQuantity ?? 0;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder:
+            (ctx) => AlertDialog(
+              title: const Text('Clear this order?'),
+              content: Text(
+                'This removes all $count ${count == 1 ? 'item' : 'items'} '
+                'from the cart.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Keep order'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.error,
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Clear'),
+                ),
+              ],
+            ),
+      );
+      if (ok != true) return;
+      removed.value = null;
+      ref.read(orderingProvider.notifier).clearCart();
+    }
 
     return Container(
       color: AppColors.surface,
@@ -1328,12 +1237,11 @@ class _CartPanel extends HookConsumerWidget {
                     if (items.isNotEmpty) ...[
                       const Gap(AppSpacing.sm),
                       TextButton(
-                        onPressed: () {
-                          ref.read(orderingProvider.notifier).clearCart();
-                        },
+                        onPressed: confirmClear,
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.error,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, AppSpacing.touchMin),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         child: const Text('Clear'),
                       ),
@@ -1357,22 +1265,93 @@ class _CartPanel extends HookConsumerWidget {
             child:
                 items.isEmpty
                     ? const _EmptyCartState()
-                    : SingleChildScrollView(
+                    : ListView(
                       controller: scrollController,
                       padding: const EdgeInsets.all(AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final item in items) ...[
-                            _CartItemRow(key: ValueKey(item.id), item: item),
-                            const Gap(AppSpacing.sm),
-                          ],
-                          _CartFooter(sale: state!.sale),
+                      children: [
+                        for (final item in items) ...[
+                          _CartItemRow(
+                            key: ValueKey(item.id),
+                            item: item,
+                            onRemove: (removedItem) {
+                              ref
+                                  .read(orderingProvider.notifier)
+                                  .removeItem(removedItem.id);
+                              removed.value = removedItem;
+                            },
+                          ),
+                          const Gap(AppSpacing.sm),
                         ],
-                      ),
+                      ],
                     ),
           ),
+          if (removed.value != null)
+            _UndoBar(
+              item: removed.value!,
+              onUndo: () {
+                ref.read(orderingProvider.notifier).addItem(removed.value!);
+                removed.value = null;
+              },
+              onExpire: () => removed.value = null,
+            ),
+          // Outside the scrolling list so paying never needs a scroll.
+          if (items.isNotEmpty) _CartFooter(sale: state!.sale),
         ],
+      ),
+    );
+  }
+}
+
+class _UndoBar extends HookWidget {
+  final LineItem item;
+  final VoidCallback onUndo;
+  final VoidCallback onExpire;
+
+  const _UndoBar({
+    required this.item,
+    required this.onUndo,
+    required this.onExpire,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    useEffect(() {
+      final timer = Timer(const Duration(seconds: 5), onExpire);
+      return timer.cancel;
+    }, [item.id]);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Container(
+        padding: const EdgeInsets.only(left: AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Removed ${item.displayName}',
+                style: AppTextStyles.bodySm,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            TextButton(
+              onPressed: onUndo,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.touchMin),
+              ),
+              child: const Text('Undo'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1410,7 +1389,7 @@ class _EmptyCartState extends StatelessWidget {
           const Gap(4),
           Text(
             'Tap a product to add',
-            style: AppTextStyles.bodySm.copyWith(color: AppColors.textDisabled),
+            style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
           ),
         ],
       ),
@@ -1422,8 +1401,9 @@ class _EmptyCartState extends StatelessWidget {
 
 class _CartItemRow extends HookConsumerWidget {
   final LineItem item;
+  final ValueChanged<LineItem> onRemove;
 
-  const _CartItemRow({super.key, required this.item});
+  const _CartItemRow({super.key, required this.item, required this.onRemove});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1447,7 +1427,7 @@ class _CartItemRow extends HookConsumerWidget {
         .expand((g) => g.selected.map((o) => o.name))
         .join(', ');
 
-    return AnimatedContainer(
+    final card = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       decoration: BoxDecoration(
         color:
@@ -1468,17 +1448,15 @@ class _CartItemRow extends HookConsumerWidget {
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.sm + 2),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.variantName.isEmpty
-                              ? item.productName
-                              : '${item.productName} (${item.variantName})',
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.displayName,
                           style: AppTextStyles.labelLg.copyWith(
                             fontWeight: FontWeight.w700,
                             color:
@@ -1486,81 +1464,50 @@ class _CartItemRow extends HookConsumerWidget {
                                     ? AppColors.primary
                                     : AppColors.textPrimary,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const Gap(2),
-                        Wrap(
-                          spacing: 4,
-                          children: [
+                      ),
+                      const Gap(AppSpacing.sm),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (item.discount != null)
                             Text(
-                              'x${item.quantity}',
+                              'PHP ${item.lineSubtotal.toStringAsFixed(2)}',
                               style: AppTextStyles.bodySm.copyWith(
-                                color: AppColors.textSecondary,
+                                color: AppColors.textMuted,
+                                decoration: TextDecoration.lineThrough,
                               ),
                             ),
+                          Text(
+                            'PHP ${item.lineTotal.toStringAsFixed(2)}',
+                            style: AppTextStyles.labelLg.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: 4,
+                          children: [
                             if (modSummary.isNotEmpty)
                               Text(
                                 modSummary,
                                 style: AppTextStyles.bodySm.copyWith(
-                                  color: AppColors.textDisabled,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             if (item.discount != null) const _DiscountBadge(),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const Gap(AppSpacing.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (item.discount != null) ...[
-                        Text(
-                          'PHP ${item.lineSubtotal.toStringAsFixed(2)}',
-                          style: AppTextStyles.bodySm.copyWith(
-                            color: AppColors.textDisabled,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                        ),
-                      ],
-                      Text(
-                        'PHP ${item.lineTotal.toStringAsFixed(2)}',
-                        style: AppTextStyles.labelLg.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Expanded controls
-          if (expanded.value) ...[
-            const Divider(height: 1, color: AppColors.divider),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm + 2,
-                AppSpacing.sm,
-                AppSpacing.sm + 2,
-                AppSpacing.sm + 2,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Qty',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const Gap(AppSpacing.sm),
                       _MiniStepper(
                         quantity: item.quantity,
                         onDecrease:
@@ -1575,34 +1522,31 @@ class _CartItemRow extends HookConsumerWidget {
                             ),
                         locked: item.discount != null,
                       ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () => notifier.removeItem(item.id),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: AppColors.errorLight,
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusFull,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.delete_outline_rounded,
-                            size: 16,
-                            color: AppColors.error,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
-                  const Gap(AppSpacing.sm),
+                ],
+              ),
+            ),
+          ),
+
+          // Expanded controls: notes and removal
+          if (expanded.value) ...[
+            const Divider(height: 1, color: AppColors.divider),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm + 2,
+                AppSpacing.sm,
+                AppSpacing.sm + 2,
+                AppSpacing.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
                     'NOTES',
                     style: AppTextStyles.labelMd.copyWith(
-                      color: AppColors.textDisabled,
+                      color: AppColors.textSecondary,
                       letterSpacing: 0.8,
-                      fontSize: 10,
                     ),
                   ),
                   const Gap(4),
@@ -1643,36 +1587,59 @@ class _CartItemRow extends HookConsumerWidget {
                       ),
                     ),
                   ),
-                  if (item.discount != null) ...[
-                    const Gap(AppSpacing.xs),
-                    Row(
-                      children: [
+                  Row(
+                    children: [
+                      if (item.discount != null)
                         Expanded(
-                          child: Text(
-                            'Discount: PHP ${item.discountAmount.toStringAsFixed(2)}',
-                            style: AppTextStyles.labelMd.copyWith(
-                              color: AppColors.warning,
+                          child: TextButton.icon(
+                            onPressed: () => notifier.removeDiscount(item.id),
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            label: Text(
+                              'Remove discount PHP '
+                              '${item.discountAmount.toStringAsFixed(2)}',
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.warning,
+                              alignment: Alignment.centerLeft,
+                              minimumSize: const Size(0, AppSpacing.touchMin),
                             ),
                           ),
+                        )
+                      else
+                        const Spacer(),
+                      TextButton.icon(
+                        onPressed: () => onRemove(item),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                        label: const Text('Remove'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          minimumSize: const Size(0, AppSpacing.touchMin),
                         ),
-                        TextButton.icon(
-                          onPressed: () => notifier.removeDiscount(item.id),
-                          icon: const Icon(Icons.close_rounded, size: 16),
-                          label: const Text('Remove Discount'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.error,
-                            minimumSize: const Size(0, 36),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ],
         ],
       ),
+    );
+
+    return Dismissible(
+      key: ValueKey('dismiss_${item.id}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => onRemove(item),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.errorLight,
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+      ),
+      child: card,
     );
   }
 }
@@ -1701,7 +1668,7 @@ class _DiscountBadge extends StatelessWidget {
             'Disc.',
             style: AppTextStyles.bodySm.copyWith(
               color: AppColors.warning,
-              fontSize: 9,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1773,28 +1740,42 @@ class _MiniBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    // The circle stays small to look light; the tap area is the full 48 dp.
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: icon == Icons.add ? 'Increase quantity' : 'Decrease quantity',
+      excludeSemantics: true,
+      child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color:
-              filled
-                  ? AppColors.primary
-                  : AppColors.primary.withValues(alpha: 0.1),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          size: 14,
-          color:
-              filled
-                  ? Colors.white
-                  : (onTap != null
+      child: SizedBox(
+        width: AppSpacing.touchMin,
+        height: AppSpacing.touchMin,
+        child: Center(
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color:
+                  filled
                       ? AppColors.primary
-                      : AppColors.textDisabled),
+                      : AppColors.primary.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color:
+                  filled
+                      ? Colors.white
+                      : (onTap != null
+                          ? AppColors.primary
+                          : AppColors.textDisabled),
+            ),
+          ),
         ),
+      ),
       ),
     );
   }
@@ -1920,7 +1901,7 @@ class _SaleTypeSelector extends StatelessWidget {
                       Text(
                         label,
                         style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: isSel ? Colors.white : AppColors.textSecondary,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                         ),

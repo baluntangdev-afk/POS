@@ -1,7 +1,7 @@
 name: mobile
 description: Offline mobile POS application
 publish_to: 'none'
-version: 1.4.2+7
+version: 1.5.0+9
 
 environment:
   sdk: ^3.7.2
@@ -38,14 +38,11 @@ dependencies:
   path_provider: ^2.1.5
 
   # Printing
-  esc_pos_utils_plus: ^2.0.4
-  print_bluetooth_thermal: ^1.0.0
   pdf: ^3.11.0
   printing: ^5.13.2
   share_plus: ^10.0.0
 
   # Bluetooth discovery/pairing
-  permission_handler: ^11.3.1
   android_intent_plus: ^5.2.1
 
   # Charts

@@ -12,7 +12,11 @@ class PinDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Semantics(
+      liveRegion: true,
+      label: '$length of $total digits entered',
+      excludeSemantics: true,
+      child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(total, (i) {
         final filled = i < length;
@@ -28,6 +32,7 @@ class PinDots extends StatelessWidget {
           ),
         );
       }),
+    ),
     );
   }
 }

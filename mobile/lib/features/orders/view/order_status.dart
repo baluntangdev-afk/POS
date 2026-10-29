@@ -39,6 +39,15 @@ OrderCardStatus classifyOrderStatus(OrderEvent event) {
   }
 }
 
+/// The one forward step for [status], or null when there is none (a finished
+/// order, or a status the app does not know).
+OrderCardStatus? nextOrderStatus(OrderCardStatus status) => switch (status) {
+  OrderCardStatus.pending => OrderCardStatus.preparing,
+  OrderCardStatus.preparing => OrderCardStatus.ready,
+  OrderCardStatus.ready => OrderCardStatus.fulfilled,
+  _ => null,
+};
+
 /// Whether staff can still cancel [event]. Cartivo rejects a cancel from a
 /// terminal status (`invalid_transition`), so those orders don't offer it.
 /// `completed` isn't a known [OrderCardStatus], so it's matched on the raw string.
@@ -110,7 +119,7 @@ List<OrderStatusTab> buildOrderStatusTabs(List<OrderEvent> events) {
   OrderCardStatus.pending => ('Pending', AppColors.warning),
   OrderCardStatus.ready => ('Ready', AppColors.success),
   OrderCardStatus.cancelled => ('Cancelled', AppColors.error),
-  OrderCardStatus.preparing => ('Preparing', AppColors.warning),
+  OrderCardStatus.preparing => ('Preparing', AppColors.info),
   OrderCardStatus.fulfilled => ('Fulfilled', AppColors.primary),
   // Backend sent a status string outside the known set — show it verbatim
   // rather than hiding it, so nothing silently disappears from the screen.

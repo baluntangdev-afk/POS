@@ -661,7 +661,7 @@ class _TransactionsCard extends StatelessWidget {
                   ),
                   child: Text(displayType,
                       style: AppTextStyles.bodySm.copyWith(
-                          color: AppColors.primary, fontSize: 10)),
+                          color: AppColors.primary, fontSize: 12)),
                 ),
                 const Spacer(),
                 Text('PHP ${total.toStringAsFixed(2)}',
@@ -714,7 +714,7 @@ class _EmptyReport extends StatelessWidget {
             const Gap(4),
             Text('Complete some orders to see your reports',
                 style: AppTextStyles.bodySm
-                    .copyWith(color: AppColors.textDisabled)),
+                    .copyWith(color: AppColors.textMuted)),
           ],
         ),
       ),

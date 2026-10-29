@@ -71,7 +71,16 @@ part 'app_database.g.dart';
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'mobile_pos'));
+      : super(executor ?? _openDefaultConnection());
+
+  // The background sync worker opens this same file; without a busy timeout
+  // the app's own first write fails instantly with "database is locked".
+  static QueryExecutor _openDefaultConnection() => driftDatabase(
+        name: 'mobile_pos',
+        native: DriftNativeOptions(
+          setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+        ),
+      );
 
   @override
   int get schemaVersion => 19;
@@ -343,12 +352,20 @@ class AppDatabase extends _$AppDatabase {
         },
         beforeOpen: (details) async {
           await _addMissingNullableColumns();
+          await _ensureCashMethod();
           // A sync killed mid-run leaves 'syncing' behind; nothing is running now.
           await customStatement(
             "UPDATE cartivo_sync_state SET status = 'idle' WHERE status = 'syncing'",
           );
         },
       );
+
+  // Cash is how most shops get paid, so it always exists and can't be removed.
+  Future<void> _ensureCashMethod() => customStatement(
+    "INSERT INTO payment_methods (label, sort_order) SELECT 'Cash', 0 "
+    'WHERE NOT EXISTS '
+    "(SELECT 1 FROM payment_methods WHERE LOWER(label) = 'cash')",
+  );
 
   // Safety net: adds any nullable column declared in the Dart tables but
   // missing on disk (e.g. a migration that was skipped or half-applied), so

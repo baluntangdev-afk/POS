@@ -39,15 +39,64 @@ import 'features/live_orders/state/device_token_status_provider.dart';
 import 'features/live_orders/state/merchant_device_notifier.dart';
 import 'features/live_orders/state/orders_feed_notifier.dart';
 import 'features/live_orders/state/webhook_auth_status_provider.dart';
+import 'features/ordering/state/ordering_notifier.dart';
 import 'features/settings/state/merchant_verification_provider.dart';
 import 'features/settings/state/store_info_notifier.dart';
 import 'widgets/setup_prompt_dialog.dart';
 
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
+var _toastPriority = 0;
+var _toastUntil = DateTime(0);
+final _recentToasts = <String, DateTime>{};
+
+/// The one way to raise an app-wide toast. Routine news never replaces an
+/// urgent toast that is still showing, and the same message is not repeated
+/// within a few seconds.
+void showAppToast(
+  String message, {
+  Color? color,
+  bool urgent = false,
+  Duration duration = const Duration(seconds: 4),
+}) {
+  final messenger = scaffoldMessengerKey.currentState;
+  if (messenger == null) return;
+  final now = DateTime.now();
+  final priority = urgent ? 2 : 1;
+  if (now.isBefore(_toastUntil) && priority < _toastPriority) return;
+  final last = _recentToasts[message];
+  if (last != null && now.difference(last) < const Duration(seconds: 10)) {
+    return;
+  }
+  _recentToasts[message] = now;
+  _toastPriority = priority;
+  _toastUntil = now.add(duration);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        duration: duration,
+      ),
+    );
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _boot();
+}
 
+Future<void> _boot() async {
+  try {
+    await _startApp();
+  } catch (error, stackTrace) {
+    debugPrint('[Startup] failed: $error\n$stackTrace');
+    runApp(_StartupFailure(onRetry: _boot));
+  }
+}
+
+Future<void> _startApp() async {
   await MediaStore.ensureInitialized();
   MediaStore.appFolder = 'POS Backups';
 
@@ -56,12 +105,14 @@ void main() async {
   final appClock = await AppClock.load();
   final savedOrdersServerUrl = await loadSavedOrdersServerUrl();
 
-  await schedulePeriodicBackup();
-  await schedulePeriodicTransactionSync();
+  // None of this is needed to draw the first screen, and the notification
+  // call waits on a permission dialog, so it must not hold up runApp.
+  unawaited(_inBackground(schedulePeriodicBackup));
+  unawaited(_inBackground(schedulePeriodicTransactionSync));
   unawaited(_runStartupBackupSafetyNet(db));
 
   final orderNotifications = OrderNotificationsService();
-  await orderNotifications.initialize();
+  unawaited(orderNotifications.initialize());
 
   runApp(
     ProviderScope(
@@ -75,6 +126,63 @@ void main() async {
       child: const _App(),
     ),
   );
+}
+
+Future<void> _inBackground(Future<void> Function() job) async {
+  try {
+    await job();
+  } catch (error) {
+    debugPrint('[Startup] background task failed: $error');
+  }
+}
+
+class _StartupFailure extends StatelessWidget {
+  const _StartupFailure({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 48,
+                    color: AppColors.error,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    "The app couldn't start",
+                    style: Theme.of(context).textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Try again. If it keeps happening, restart the device.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: onRetry,
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> _runStartupBackupSafetyNet(AppDatabase db) async {
@@ -136,9 +244,10 @@ Future<void> _fetchCartivoProducts(WidgetRef ref) async {
   }
 }
 
+// The dashboard banner is the one surface for this; a toast on top of it
+// showed the same message twice.
 void _reportCartivoFailure(WidgetRef ref, String message) {
   ref.read(cartivoAuthStatusProvider.notifier).reportFailure(message);
-  _showAuthToast(message);
 }
 
 const _cartivoErrorMessage =
@@ -151,6 +260,9 @@ String _cartivoMessageFrom(Object error) =>
 
 Future<void> _drainPendingSync(WidgetRef ref) async {
   try {
+    // A sale made offline would otherwise raise a sync attempt that can only
+    // fail; the reconnect edge retries it.
+    if (!(await ref.read(isOnlineProvider.future))) return;
     final storeId = (await ref.read(storeInfoProvider.future))?.storeId ?? '';
     if (storeId.isEmpty) return;
     final isVerified = await ref.read(merchantVerificationProvider.future);
@@ -175,11 +287,20 @@ class _App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    ref.read(orderNotificationsServiceProvider).onTap = (payload) {
+      if (payload == OrderNotificationsService.ordersPayload) {
+        router.go('/orders');
+      }
+    };
     ref.listen(ordersFeedNotifierProvider, (previous, next) {
       _onOrderEvents(previous, next, ref);
     });
     ref.listen(authNotifierProvider, (previous, next) {
       final wasAuthenticated = previous is AuthAuthenticated;
+      // The cart now survives leaving New Order, so a sign-out must drop it.
+      if (wasAuthenticated && next is! AuthAuthenticated) {
+        ref.invalidate(orderingProvider);
+      }
       if (!wasAuthenticated && next is AuthAuthenticated) {
         if (!kSkipDeviceRegistration) {
           unawaited(
@@ -217,13 +338,6 @@ class _App extends ConsumerWidget {
     ref.listen(salesSyncTriggerProvider, (previous, next) {
       if (next.hasValue) unawaited(_drainPendingSync(ref));
     });
-    ref.listen(transactionSyncProgressProvider, (previous, next) {
-      if (next != null && previous == null) {
-        _showSyncProgressToast();
-      } else if (next == null && previous != null) {
-        scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
-      }
-    });
     return MaterialApp.router(
       title: 'POS Mobile',
       theme: AppTheme.light,
@@ -252,21 +366,25 @@ void _onOrderEvents(
   }
 
   for (final event in newEvents.reversed) {
-    _showOrderToast(event);
-    unawaited(ref.read(orderNotificationsServiceProvider).notify(event));
+    unawaited(_alertOrderEvent(ref, event));
   }
 }
 
+// The system notification is the alert. The in-app toast is only the fallback
+// when notifications are off, so a new order is never announced twice.
+Future<void> _alertOrderEvent(WidgetRef ref, OrderEvent event) async {
+  final delivered =
+      await ref.read(orderNotificationsServiceProvider).notify(event);
+  if (!delivered) _showOrderToast(event);
+}
+
 void _showAuthToast(String message) {
-  scaffoldMessengerKey.currentState
-    ?..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: AppColors.error,
-        duration: const Duration(seconds: 5),
-      ),
-    );
+  showAppToast(
+    message,
+    color: AppColors.error,
+    urgent: true,
+    duration: const Duration(seconds: 5),
+  );
 }
 
 /// Shown when the session token was rejected and no refresh could recover it.
@@ -289,45 +407,6 @@ void _showSessionExpiredDialog(BuildContext context, WidgetRef ref) {
   );
 }
 
-void _showSyncProgressToast() {
-  scaffoldMessengerKey.currentState
-    ?..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Consumer(
-          builder: (context, ref, _) {
-            final progress = ref.watch(transactionSyncProgressProvider);
-            if (progress == null) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                scaffoldMessengerKey.currentState?.hideCurrentSnackBar();
-              });
-              return const SizedBox.shrink();
-            }
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(Colors.white),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  'Syncing transactions ${progress.currentBatch}/${progress.totalBatches}',
-                ),
-              ],
-            );
-          },
-        ),
-        backgroundColor: AppColors.primary,
-        duration: const Duration(minutes: 5),
-      ),
-    );
-}
-
 void _showOrderToast(OrderEvent event) {
   final data = event.data;
   final (message, color) = switch (event.type) {
@@ -346,13 +425,5 @@ void _showOrderToast(OrderEvent event) {
     OrderEventType.deleted => ('Order #${data.id} removed', AppColors.error),
   };
 
-  scaffoldMessengerKey.currentState
-    ?..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: color,
-        duration: const Duration(seconds: 4),
-      ),
-    );
+  showAppToast(message, color: color);
 }

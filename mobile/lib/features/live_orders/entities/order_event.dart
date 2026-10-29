@@ -251,3 +251,12 @@ class OrderEvent {
     return null;
   }
 }
+
+extension OrderEventAttention on OrderEvent {
+  /// Pending or preparing: the orders staff still have to act on.
+  bool get needsAttention {
+    if (type == OrderEventType.cancelled) return false;
+    final s = data.status.toLowerCase();
+    return s == 'pending' || s == 'preparing';
+  }
+}

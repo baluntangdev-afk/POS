@@ -25,7 +25,6 @@ import '../../features/reports/view/reports_screen.dart';
 import '../../features/settings/view/backup_screen.dart';
 import '../../features/settings/view/csv_export_key_screen.dart';
 import '../../features/settings/view/csv_import_screen.dart';
-import '../../features/settings/view/printer_setup_screen.dart';
 import '../../features/settings/view/settings_screen.dart';
 import '../../features/settings/view/store_info_screen.dart';
 import '../../features/transactions/view/transactions_screen.dart';
@@ -54,9 +53,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       const cashierRestrictedPrefixes = [
         '/inventory',
         '/users',
-        '/settings/csv-import',
-        '/settings/backup',
-        '/settings/store-info',
+        '/settings',
+        '/cashier-accounting/z-reading',
       ];
       if (isAuthenticated &&
           !authState.user.isAdminOrSupervisor &&
@@ -225,10 +223,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'store-info',
             builder: (context, state) => const StoreInfoScreen(),
-          ),
-          GoRoute(
-            path: 'printer',
-            builder: (context, state) => const PrinterSetupScreen(),
           ),
           GoRoute(
             path: 'csv-export-key',

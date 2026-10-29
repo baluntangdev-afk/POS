@@ -29,16 +29,21 @@ Future<void> showSetupPromptDialog(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierColor: AppColors.overlay,
-    builder: (context) => SetupPromptDialog(
-      message: message,
-      title: title,
-      type: type,
-      primaryButtonText: primaryButtonText,
-      secondaryButtonText: secondaryButtonText,
-      tertiaryButtonText: tertiaryButtonText,
-      onPrimaryPressed: onPrimaryPressed ?? () => Navigator.of(context).pop(),
-      onSecondaryPressed: onSecondaryPressed,
-      onTertiaryPressed: onTertiaryPressed,
+    // barrierDismissible only stops taps outside; Android Back would still
+    // close a dialog that is meant to be answered.
+    builder: (context) => PopScope(
+      canPop: barrierDismissible,
+      child: SetupPromptDialog(
+        message: message,
+        title: title,
+        type: type,
+        primaryButtonText: primaryButtonText,
+        secondaryButtonText: secondaryButtonText,
+        tertiaryButtonText: tertiaryButtonText,
+        onPrimaryPressed: onPrimaryPressed ?? () => Navigator.of(context).pop(),
+        onSecondaryPressed: onSecondaryPressed,
+        onTertiaryPressed: onTertiaryPressed,
+      ),
     ),
   );
 }

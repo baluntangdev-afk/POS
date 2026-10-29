@@ -7,7 +7,7 @@ import 'receipt_print_document.dart';
 /// Builds the cashier-accounting reports (X-Reading, Daily Report, Z-Reading)
 /// as [PrintInstruction] documents — the same document type [ReceiptPrintDocument]
 /// produces — so [PrintService] can dispatch them through the built-in printer
-/// or Bluetooth without any report-specific printing code.
+/// without any report-specific printing code.
 abstract final class XReadingPrintDocument {
   static List<PrintInstruction> build(XReadingData data,
       {String currency = 'PHP'}) {

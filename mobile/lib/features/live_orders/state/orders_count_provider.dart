@@ -23,12 +23,10 @@ Future<String> _activeStoreId(Ref ref) async {
   }
 }
 
-/// Count of this store's orders, per the locally persisted (on-disk) latest
-/// event for each order — every order on record, with no status filtering, so
-/// it equals the length of the Orders list and the number of distinct orders
-/// the history endpoint returned. Survives app restarts and reflects orders
-/// received while the live feed was disconnected. Backs the badge on the
-/// Orders tile and the status pill on the Dashboard.
+/// Orders that still need staff (pending or preparing), per the locally
+/// persisted latest event for each order. Fulfilled and cancelled orders are
+/// history, so the Orders tile badge goes down as work gets done. Survives app
+/// restarts and reflects orders received while the live feed was disconnected.
 final ordersCountProvider = StreamProvider<int>((ref) async* {
   final storeId = await _activeStoreId(ref);
   if (storeId.isEmpty) {
@@ -37,7 +35,9 @@ final ordersCountProvider = StreamProvider<int>((ref) async* {
   }
 
   final repository = ref.watch(orderEventsLocalRepositoryProvider);
-  yield* repository.watchOrderCount(storeId);
+  yield* repository
+      .watchOrders(storeId)
+      .map((orders) => orders.where((o) => o.needsAttention).length);
 });
 
 /// The persisted orders themselves, newest first — same

@@ -63,7 +63,7 @@ class PaymentMethodsCard extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   child: Text(
                     'No payment methods added yet.',
-                    style: AppTextStyles.bodySm.copyWith(color: AppColors.textDisabled),
+                    style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
                   ),
                 );
               }
@@ -73,10 +73,16 @@ class PaymentMethodsCard extends ConsumerWidget {
                     if (m.accountName != null && m.accountName!.isNotEmpty) m.accountName!,
                     if (m.accountNumber != null && m.accountNumber!.isNotEmpty) m.accountNumber!,
                   ];
+                  final isCash = m.label.toLowerCase() == 'cash';
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(m.label),
-                    subtitle: subtitleParts.isEmpty ? null : Text(subtitleParts.join(' • ')),
+                    subtitle:
+                        subtitleParts.isNotEmpty
+                            ? Text(subtitleParts.join(' • '))
+                            : isCash
+                            ? const Text('Always available')
+                            : null,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -87,10 +93,11 @@ class PaymentMethodsCard extends ConsumerWidget {
                             builder: (_) => PaymentMethodFormDialog(existing: m),
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.error),
-                          onPressed: () => _confirmDelete(context, ref, m.id, m.label),
-                        ),
+                        if (!isCash)
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20, color: AppColors.error),
+                            onPressed: () => _confirmDelete(context, ref, m.id, m.label),
+                          ),
                       ],
                     ),
                   );

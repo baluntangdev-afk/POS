@@ -126,7 +126,14 @@ class _OrdersList extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tabs = buildOrderStatusTabs(orders);
-    final selected = useState<OrderCardStatus?>(null);
+    final selected = useState<OrderCardStatus?>(
+      tabs
+          .map((t) => t.status)
+          .where(
+            (s) => s == OrderCardStatus.pending || s == OrderCardStatus.preparing,
+          )
+          .firstOrNull,
+    );
 
     final activeStatus =
         tabs.any((t) => t.status == selected.value) ? selected.value : null;
@@ -197,7 +204,7 @@ class _OrdersTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 52,
+      height: 60,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(
@@ -210,23 +217,30 @@ class _OrdersTabBar extends StatelessWidget {
           final tab = tabs[index];
           final isActive = tab.status == selected;
           return Center(
-            child: GestureDetector(
-              onTap: () => onSelect(tab.status),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: isActive ? AppColors.primary : AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                  border: Border.all(
+            child: Semantics(
+              button: true,
+              selected: isActive,
+              child: Material(
+                color: isActive ? AppColors.primary : AppColors.surface,
+                shape: StadiumBorder(
+                  side: BorderSide(
                     color: isActive ? AppColors.primary : AppColors.border,
                     width: 1.5,
                   ),
                 ),
-                child: Row(
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => onSelect(tab.status),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppSpacing.touchMin,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: Center(
+                        child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
@@ -265,6 +279,10 @@ class _OrdersTabBar extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -349,7 +367,7 @@ class _OrderCard extends StatelessWidget {
               Text(
                 DateFormat('h:mm a').format(data.createdAt.toLocal()),
                 style: AppTextStyles.bodySm.copyWith(
-                  color: AppColors.textDisabled,
+                  color: AppColors.textMuted,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -395,7 +413,7 @@ class _StatusBadge extends StatelessWidget {
         (status == OrderCardStatus.unknown ? rawStatus : label).toUpperCase(),
         style: TextStyle(
           fontFamily: 'Inter',
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.2,
           color: color,
@@ -439,27 +457,37 @@ class _BrandChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: onTap == null ? 0.5 : 1,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-            border: Border.all(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? AppColors.primary : AppColors.surface,
+          shape: StadiumBorder(
+            side: BorderSide(
               color: selected ? AppColors.primary : AppColors.border,
               width: 1.5,
             ),
           ),
-          child: Text(
-            label,
-            style: AppTextStyles.labelLg.copyWith(
-              color:
-                  selected ? AppColors.textOnPrimary : AppColors.textSecondary,
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSpacing.touchMin),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    style: AppTextStyles.labelLg.copyWith(
+                      color:
+                          selected
+                              ? AppColors.textOnPrimary
+                              : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -663,18 +691,6 @@ class _OrderDetailSheet extends HookConsumerWidget {
                                     ),
                               ),
                             _OrderContent(data: data),
-                            if (canCancelOrder(statusEvent))
-                              _StatusActions(
-                                status: classifyOrderStatus(statusEvent),
-                                isSubmitting: isSubmitting.value,
-                                onSelected: changeStatus,
-                                onCancel:
-                                    () => _confirmCancelOrder(
-                                      context,
-                                      statusEvent,
-                                      cancelOrder,
-                                    ),
-                              ),
                           ],
                         ),
               ),
@@ -703,6 +719,16 @@ class _OrderDetailSheet extends HookConsumerWidget {
               ),
             const SizedBox(height: AppSpacing.md),
             isLoading ? const _TotalBarSkeleton() : _TotalBar(data: data),
+            if (canCancelOrder(statusEvent)) ...[
+              const SizedBox(height: AppSpacing.md),
+              _StatusActions(
+                status: classifyOrderStatus(statusEvent),
+                isSubmitting: isSubmitting.value,
+                onSelected: changeStatus,
+                onCancel:
+                    () => _confirmCancelOrder(context, statusEvent, cancelOrder),
+              ),
+            ],
           ],
         ),
       ),
@@ -918,7 +944,7 @@ class _OrderContent extends StatelessWidget {
         if (data.items.isEmpty)
           Text(
             'No items on this order.',
-            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textDisabled),
+            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textMuted),
           )
         else
           for (final item in data.items)
@@ -999,57 +1025,81 @@ class _StatusActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final next = nextOrderStatus(status);
+    final others = [
+      for (final option in assignableOrderStatuses)
+        if (option != status && option != next) option,
+    ];
+
+    return Row(
+      spacing: AppSpacing.sm,
       children: [
-        Row(
-          spacing: AppSpacing.sm,
-          children: [
-            Text(
-              'UPDATE STATUS',
-              style: AppTextStyles.labelMd.copyWith(
-                color: AppColors.textSecondary,
+        Expanded(
+          child: SizedBox(
+            height: AppSpacing.touchPreferred,
+            child: FilledButton(
+              onPressed:
+                  isSubmitting || next == null ? null : () => onSelected(next),
+              style: FilledButton.styleFrom(
+                backgroundColor:
+                    next == null
+                        ? AppColors.primary
+                        : orderStatusPillStyle(next).$2,
               ),
-            ),
-            if (isSubmitting)
-              const SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(strokeWidth: 1.5),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            for (final option in assignableOrderStatuses)
-              _BrandChip(
-                label: orderStatusPillStyle(option).$1,
-                selected: option == status,
-                // The current status stays tappable so staff can re-push it.
-                onTap: isSubmitting ? null : () => onSelected(option),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: AppSpacing.touchMin,
-          child: OutlinedButton(
-            onPressed: isSubmitting ? null : onCancel,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.error,
-              side: const BorderSide(color: AppColors.error),
-              shape: const StadiumBorder(),
-            ),
-            child: const Text(
-              'CANCEL ORDER',
-              style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.3),
+              child:
+                  isSubmitting
+                      ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                      : Text(
+                        next == null
+                            ? 'No next step'
+                            : 'Mark ${orderStatusPillStyle(next).$1}',
+                      ),
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
+        PopupMenuButton<Object>(
+          enabled: !isSubmitting,
+          tooltip: 'More actions',
+          onSelected: (value) {
+            if (value is OrderCardStatus) {
+              onSelected(value);
+            } else {
+              onCancel();
+            }
+          },
+          itemBuilder:
+              (_) => [
+                for (final option in others)
+                  PopupMenuItem<Object>(
+                    value: option,
+                    child: Text('Set to ${orderStatusPillStyle(option).$1}'),
+                  ),
+                const PopupMenuItem<Object>(
+                  value: 'cancel',
+                  child: Text(
+                    'Cancel order',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
+              ],
+          child: Container(
+            height: AppSpacing.touchPreferred,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.border, width: 1.5),
+              borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+            ),
+            alignment: Alignment.center,
+            child: Text('More', style: AppTextStyles.labelLg),
+          ),
+        ),
       ],
     );
   }

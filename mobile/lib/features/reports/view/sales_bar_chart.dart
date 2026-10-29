@@ -45,7 +45,7 @@ class SalesBarChart extends StatelessWidget {
                     const Icon(Icons.bar_chart_outlined, size: 40, color: AppColors.textDisabled),
                     const Gap(AppSpacing.sm),
                     Text('No data available',
-                        style: AppTextStyles.bodySm.copyWith(color: AppColors.textDisabled)),
+                        style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted)),
                   ],
                 ),
               ),
@@ -83,7 +83,7 @@ class SalesBarChart extends StatelessWidget {
                             child: Text(
                               _shortLabel(points[i].bucketLabel),
                               style: AppTextStyles.bodySm.copyWith(
-                                  color: AppColors.textSecondary, fontSize: 10),
+                                  color: AppColors.textSecondary, fontSize: 12),
                             ),
                           );
                         },

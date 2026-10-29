@@ -6,7 +6,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/services/built_in_printer.dart';
-import '../../../core/services/print_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -30,26 +29,28 @@ class ReceiptScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final printingBuiltIn = useState(false);
-    final printingBluetooth = useState(false);
+    final printingSlip = useState(false);
     final builtInAvailable = useState(false);
-    final bluetoothConnected = useState(false);
     final receiptAsync = ref.watch(receiptProvider(saleId));
 
-    useEffect(() {
+    void refreshPrinterState() {
       BuiltInPrinter.isAvailable().then((v) => builtInAvailable.value = v);
-      PrintService.getSavedMac().then(
-        (v) => bluetoothConnected.value = v != null,
-      );
+    }
+
+    useEffect(() {
+      refreshPrinterState();
       return null;
     }, const []);
 
-    Future<void> showPrintResult(bool ok) async {
+    final hasPrinter = builtInAvailable.value;
+
+    Future<void> showPrintResult(bool ok, {String label = 'Receipt'}) async {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             ok
-                ? 'Receipt printed'
+                ? '$label printed'
                 : 'Couldn\'t print — check your printer and try again',
           ),
         ),
@@ -64,12 +65,13 @@ class ReceiptScreen extends HookConsumerWidget {
       await showPrintResult(ok);
     }
 
-    Future<void> printBluetooth() async {
-      printingBluetooth.value = true;
+
+    Future<void> printOrderSlip() async {
+      printingSlip.value = true;
       final ok =
-          await ref.read(receiptProvider(saleId).notifier).printBluetooth();
-      printingBluetooth.value = false;
-      await showPrintResult(ok);
+          await ref.read(receiptProvider(saleId).notifier).printOrderSlip();
+      printingSlip.value = false;
+      await showPrintResult(ok, label: 'Order slip');
     }
 
     void handleBack() {
@@ -98,10 +100,9 @@ class ReceiptScreen extends HookConsumerWidget {
             onPressed: handleBack,
           ),
           actions: [
-            TextButton.icon(
-              onPressed: () => _newOrder(context, ref),
-              icon: const Icon(Icons.add_shopping_cart_rounded),
-              label: const Text('New Order'),
+            _VoidMenu(
+              receipt: receiptAsync.value,
+              onVoid: () => _voidReceipt(context, ref),
             ),
           ],
         ),
@@ -118,124 +119,13 @@ class ReceiptScreen extends HookConsumerWidget {
                       child: Center(child: _ReceiptPreview(receipt: receipt)),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    child: Column(
-                      children: [
-                        // FilledButton.icon(
-                        //   onPressed: () => _newOrder(context, ref),
-                        //   icon: const Icon(Icons.add_shopping_cart_rounded),
-                        //   label: const Text('New Order'),
-                        //   style: FilledButton.styleFrom(
-                        //     minimumSize: const Size(double.infinity, AppSpacing.touchPreferred),
-                        //   ),
-                        // ),
-                        if (builtInAvailable.value) ...[
-                          const Gap(AppSpacing.md),
-                          OutlinedButton.icon(
-                            onPressed:
-                                printingBuiltIn.value ? null : printBuiltIn,
-                            icon:
-                                printingBuiltIn.value
-                                    ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                    : const Icon(Icons.print_outlined),
-                            label: const Text('Print (Built-in)'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(
-                                double.infinity,
-                                AppSpacing.touchMin,
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (!builtInAvailable.value &&
-                            bluetoothConnected.value) ...[
-                          const Gap(AppSpacing.md),
-                          OutlinedButton.icon(
-                            onPressed:
-                                printingBluetooth.value ? null : printBluetooth,
-                            icon:
-                                printingBluetooth.value
-                                    ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                    : const Icon(Icons.bluetooth_rounded),
-                            label: const Text('Print (Bluetooth)'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(
-                                double.infinity,
-                                AppSpacing.touchMin,
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (!builtInAvailable.value &&
-                            !bluetoothConnected.value) ...[
-                          const Gap(AppSpacing.md),
-                          Text(
-                            'No printer configured. Go to Settings → Printer '
-                            'Setup to connect one.',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.bodySm.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                        // if (!receipt.isVoided) ...[
-                        //   const Gap(AppSpacing.md),
-                        //   OutlinedButton.icon(
-                        //     onPressed: () => _refundReceipt(context, ref),
-                        //     icon: const Icon(Icons.assignment_return_outlined),
-                        //     label: const Text('Refund Items'),
-                        //     style: OutlinedButton.styleFrom(
-                        //       minimumSize: const Size(double.infinity, AppSpacing.touchMin),
-                        //     ),
-                        //   ),
-                        // ],
-                        if (!receipt.isVoided && !receipt.voidLocked) ...[
-                          const Gap(AppSpacing.md),
-                          OutlinedButton.icon(
-                            onPressed: () => _voidReceipt(context, ref),
-                            icon: const Icon(Icons.block_rounded),
-                            label: const Text('Void Transaction'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.error,
-                              minimumSize: const Size(
-                                double.infinity,
-                                AppSpacing.touchMin,
-                              ),
-                              side: const BorderSide(color: AppColors.error),
-                            ),
-                          ),
-                        ] else if (receipt.voidLocked) ...[
-                          const Gap(AppSpacing.md),
-                          Text(
-                            'This transaction can no longer be voided — it is '
-                            'already included in a closed X-Reading, Daily '
-                            'Report, or Z-Reading.',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.bodySm.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                  _ReceiptActions(
+                    hasPrinter: hasPrinter,
+                    printing: printingBuiltIn.value,
+                    printingSlip: printingSlip.value,
+                    onNewOrder: () => _newOrder(context, ref),
+                    onPrint: printBuiltIn,
+                    onPrintSlip: printOrderSlip,
                   ),
                 ],
               ),
@@ -270,6 +160,140 @@ class ReceiptScreen extends HookConsumerWidget {
 
     ref.invalidate(receiptProvider(saleId));
     ref.invalidate(orderingProvider);
+  }
+}
+
+// ── Bottom actions ────────────────────────────────────────────────────────────
+// Pinned to the bottom so the next sale is one thumb tap away; printing sits
+// above it and only appears when a printer is available.
+class _ReceiptActions extends StatelessWidget {
+  const _ReceiptActions({
+    required this.hasPrinter,
+    required this.printing,
+    required this.printingSlip,
+    required this.onNewOrder,
+    required this.onPrint,
+    required this.onPrintSlip,
+  });
+
+  final bool hasPrinter;
+  final bool printing;
+  final bool printingSlip;
+  final VoidCallback onNewOrder;
+  final VoidCallback onPrint;
+  final VoidCallback onPrintSlip;
+
+  static const _spinner = SizedBox(
+    width: 18,
+    height: 18,
+    child: CircularProgressIndicator(strokeWidth: 2),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    const minSize = Size(0, AppSpacing.touchMin);
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md + MediaQuery.viewPaddingOf(context).bottom,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (hasPrinter) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: printing ? null : onPrint,
+                    icon: printing ? _spinner : const Icon(Icons.print_outlined),
+                    label: const Text('Print'),
+                    style: OutlinedButton.styleFrom(minimumSize: minSize),
+                  ),
+                ),
+                const Gap(AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: printingSlip ? null : onPrintSlip,
+                    icon:
+                        printingSlip
+                            ? _spinner
+                            : const Icon(Icons.receipt_long_outlined),
+                    label: const Text('Order slip'),
+                    style: OutlinedButton.styleFrom(minimumSize: minSize),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (hasPrinter) const Gap(AppSpacing.sm),
+          FilledButton.icon(
+            onPressed: onNewOrder,
+            icon: const Icon(Icons.add_shopping_cart_rounded),
+            label: const Text('New Order'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, AppSpacing.touchPreferred),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Void (kept out of the main action area) ───────────────────────────────────
+class _VoidMenu extends StatelessWidget {
+  const _VoidMenu({required this.receipt, required this.onVoid});
+
+  final Receipt? receipt;
+  final VoidCallback onVoid;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = receipt;
+    if (r == null || r.isVoided) return const SizedBox.shrink();
+    return PopupMenuButton<String>(
+      tooltip: 'More',
+      onSelected: (_) => onVoid(),
+      itemBuilder:
+          (_) => [
+            PopupMenuItem(
+              value: 'void',
+              enabled: !r.voidLocked,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.block_rounded,
+                    size: 18,
+                    color: r.voidLocked ? AppColors.textDisabled : AppColors.error,
+                  ),
+                  const Gap(AppSpacing.sm),
+                  Text(
+                    r.voidLocked
+                        ? 'Void unavailable, period closed'
+                        : 'Void transaction',
+                    style: TextStyle(
+                      color:
+                          r.voidLocked
+                              ? AppColors.textDisabled
+                              : AppColors.error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+    );
   }
 }
 
@@ -317,10 +341,31 @@ class _StatusBanner extends StatelessWidget {
                       ? 'Reason: ${receipt.voidReason}'
                       : receipt.docNumber,
                   style: AppTextStyles.bodySm.copyWith(color: color),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
+          if (!isVoided && receipt.payment.method == 'cash') ...[
+            const Gap(AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'Change',
+                  style: AppTextStyles.bodySm.copyWith(color: color),
+                ),
+                Text(
+                  'PHP ${receipt.payment.change.toStringAsFixed(2)}',
+                  style: AppTextStyles.headingMd.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -874,7 +919,7 @@ class _ReceiptDivider extends StatelessWidget {
           children: List.generate(dashCount, (_) {
             return Text(
               char,
-              style: AppTextStyles.bodySm.copyWith(fontSize: 10),
+              style: AppTextStyles.bodySm.copyWith(fontSize: 12),
             );
           }),
         );

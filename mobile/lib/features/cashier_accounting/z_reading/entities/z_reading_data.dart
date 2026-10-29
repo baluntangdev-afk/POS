@@ -67,4 +67,31 @@ class ZReadingData {
     required this.salesByCashier,
     required this.discounts,
   });
+
+  ZReadingData withAuthorizer(String name) => ZReadingData(
+        id: id,
+        zCounter: zCounter,
+        periodStart: periodStart,
+        periodEnd: periodEnd,
+        generatedAt: generatedAt,
+        closedByName: closedByName,
+        authorizedByName: name,
+        beginningBalance: beginningBalance,
+        endingBalance: endingBalance,
+        totalSales: totalSales,
+        vatableSales: vatableSales,
+        vatAmount: vatAmount,
+        vatExemptSales: vatExemptSales,
+        transactionCount: transactionCount,
+        completedCount: completedCount,
+        voidedCount: voidedCount,
+        refundedCount: refundedCount,
+        discountTotal: discountTotal,
+        cashCollected: cashCollected,
+        totalQtySold: totalQtySold,
+        paymentBreakdown: paymentBreakdown,
+        paymentLedgers: paymentLedgers,
+        salesByCashier: salesByCashier,
+        discounts: discounts,
+      );
 }

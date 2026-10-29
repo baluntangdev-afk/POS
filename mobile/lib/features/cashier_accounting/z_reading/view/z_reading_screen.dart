@@ -13,6 +13,7 @@ import '../../../auth/state/auth_providers.dart';
 import '../../../auth/state/auth_state.dart';
 import '../../../reports/view/report_preview_widgets.dart';
 import '../../../transactions/view/refund_auth_dialog.dart';
+import '../../shared/confirm_close_reading.dart';
 import '../entities/z_reading_data.dart';
 import '../state/z_reading_notifier.dart';
 
@@ -29,9 +30,23 @@ class ZReadingScreen extends HookConsumerWidget {
       final data = dataAsync.value;
       if (data == null || isClosing.value) return;
 
+      final proceed = await confirmCloseReading(
+        context,
+        reading: 'Z-Reading',
+        transactionCount: data.transactionCount,
+        total: data.totalSales,
+        storeWide: true,
+        confirmLabel: 'Continue',
+      );
+      if (!proceed || !context.mounted) return;
+
       final authorized = await showDialog<RefundAuthResult>(
         context: context,
-        builder: (_) => const RefundAuthDialog(),
+        builder:
+            (_) => const RefundAuthDialog(
+              title: 'Authorize closing the day',
+              message: 'Enter a supervisor or admin PIN to close this Z-Reading.',
+            ),
       );
       if (authorized == null) return;
       if (!context.mounted) return;
@@ -47,7 +62,9 @@ class ZReadingScreen extends HookConsumerWidget {
               authorizedByUserId: authorized.authorizerId,
               authorizedByName: authorized.authorizerName,
             );
-        final printed = await PrintService.printZReading(data);
+        final printed = await PrintService.printZReading(
+          data.withAuthorizer(authorized.authorizerName),
+        );
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -90,6 +107,22 @@ class ZReadingScreen extends HookConsumerWidget {
         data: (data) => Column(
           children: [
             Expanded(child: ZReadingReportBody(data: data)),
+            if (!canClose)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Text(
+                  'Nothing to close yet. Z-Reading needs at least one sale.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
             SafeArea(
               top: false,
               child: Padding(

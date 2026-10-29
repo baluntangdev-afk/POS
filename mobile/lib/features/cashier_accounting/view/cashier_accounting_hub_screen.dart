@@ -13,7 +13,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../auth/state/auth_providers.dart';
+import '../../auth/state/auth_state.dart';
 import '../shared/report_email_recipients_dialog.dart';
+import '../state/end_of_day_provider.dart';
 
 class _HubTile {
   final String label;
@@ -38,7 +41,7 @@ const _kTiles = [
     label: 'X-Reading',
     description: 'Per-cashier running sales snapshot',
     icon: Icons.receipt_long_rounded,
-    accent: Color(0xFF1B7A8C),
+    accent: AppColors.primary,
     route: '/cashier-accounting/x-reading',
     historyRoute: '/cashier-accounting/x-reading/history',
   ),
@@ -60,11 +63,21 @@ const _kTiles = [
   ),
 ];
 
-class CashierAccountingHubScreen extends StatelessWidget {
+class CashierAccountingHubScreen extends ConsumerWidget {
   const CashierAccountingHubScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Z-Reading is store-wide, so closing the day is for admins and
+    // supervisors; cashiers keep their own X-Reading and Daily Report.
+    final authState = ref.watch(authNotifierProvider);
+    final canCloseDay =
+        authState is AuthAuthenticated && authState.user.isAdminOrSupervisor;
+    final tiles = [
+      for (final tile in _kTiles)
+        if (canCloseDay || tile.label != 'Z-Reading') tile,
+    ];
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -84,11 +97,15 @@ class CashierAccountingHubScreen extends StatelessWidget {
           ),
           actions: const [_ExportPopupButton()],
         ),
-        body: ListView.separated(
+        body: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          itemCount: _kTiles.length,
-          separatorBuilder: (_, _) => const Gap(AppSpacing.md),
-          itemBuilder: (context, i) => _HubCard(tile: _kTiles[i]),
+          children: [
+            const _EndOfDayCard(),
+            for (final tile in tiles) ...[
+              const Gap(AppSpacing.md),
+              _HubCard(tile: tile),
+            ],
+          ],
         ),
       ),
     );
@@ -117,10 +134,12 @@ class _ExportPopupButton extends HookConsumerWidget {
           lastDate: today,
           currentDate: today,
           selectedDayHighlightColor: AppColors.primary,
-          selectedRangeHighlightColor:
-              AppColors.primary.withValues(alpha: 0.12),
-          dayTextStyle:
-              AppTextStyles.bodyMd.copyWith(color: AppColors.textPrimary),
+          selectedRangeHighlightColor: AppColors.primary.withValues(
+            alpha: 0.12,
+          ),
+          dayTextStyle: AppTextStyles.bodyMd.copyWith(
+            color: AppColors.textPrimary,
+          ),
           selectedDayTextStyle: AppTextStyles.bodyMd.copyWith(
             color: AppColors.textOnPrimary,
             fontWeight: FontWeight.w700,
@@ -129,10 +148,12 @@ class _ExportPopupButton extends HookConsumerWidget {
             color: AppColors.primary,
             fontWeight: FontWeight.w700,
           ),
-          disabledDayTextStyle:
-              AppTextStyles.bodyMd.copyWith(color: AppColors.textDisabled),
-          weekdayLabelTextStyle:
-              AppTextStyles.labelMd.copyWith(color: AppColors.textSecondary),
+          disabledDayTextStyle: AppTextStyles.bodyMd.copyWith(
+            color: AppColors.textDisabled,
+          ),
+          weekdayLabelTextStyle: AppTextStyles.labelMd.copyWith(
+            color: AppColors.textSecondary,
+          ),
           controlsTextStyle: AppTextStyles.labelLg.copyWith(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
@@ -141,15 +162,15 @@ class _ExportPopupButton extends HookConsumerWidget {
             color: AppColors.primary,
             fontWeight: FontWeight.w700,
           ),
-          cancelButtonTextStyle:
-              AppTextStyles.labelLg.copyWith(color: AppColors.textSecondary),
+          cancelButtonTextStyle: AppTextStyles.labelLg.copyWith(
+            color: AppColors.textSecondary,
+          ),
         ),
       );
 
       if (result == null || result.isEmpty || result.first == null) return null;
       final start = result.first!;
-      final end =
-          result.length > 1 && result[1] != null ? result[1]! : start;
+      final end = result.length > 1 && result[1] != null ? result[1]! : start;
       return DateTimeRange(start: start, end: end);
     }
 
@@ -166,7 +187,9 @@ class _ExportPopupButton extends HookConsumerWidget {
       } on Exception {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Export failed — check storage space')),
+            const SnackBar(
+              content: Text('Export failed — check storage space'),
+            ),
           );
         }
       } finally {
@@ -187,10 +210,15 @@ class _ExportPopupButton extends HookConsumerWidget {
       isExporting.value = true;
       try {
         final exporter = ref.read(reportCsvExporterProvider);
-        final file = await exporter.writeTransactionsTempFile(from: from, to: to);
+        final file = await exporter.writeTransactionsTempFile(
+          from: from,
+          to: to,
+        );
         final dateFmt = DateFormat('yyyy-MM-dd');
         final label = '${dateFmt.format(from)} to ${dateFmt.format(to)}';
-        await ref.read(reportEmailSenderProvider).send(
+        await ref
+            .read(reportEmailSenderProvider)
+            .send(
               recipients: recipients,
               subject: 'Transactions $label',
               body: 'Attached: all transactions from $label.',
@@ -199,21 +227,21 @@ class _ExportPopupButton extends HookConsumerWidget {
         if (context.mounted) {
           final n = recipients.length;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Sent to $n recipient${n == 1 ? '' : 's'}'),
-            ),
+            SnackBar(content: Text('Sent to $n recipient${n == 1 ? '' : 's'}')),
           );
         }
       } on ReportEmailException catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.message)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(e.message)));
         }
       } on Exception {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Export failed — check storage space')),
+            const SnackBar(
+              content: Text('Export failed — check storage space'),
+            ),
           );
         }
       } finally {
@@ -225,9 +253,19 @@ class _ExportPopupButton extends HookConsumerWidget {
       final range = await pickRange();
       if (range == null) return;
       final from = DateTime(
-          range.start.year, range.start.month, range.start.day);
+        range.start.year,
+        range.start.month,
+        range.start.day,
+      );
       final to = DateTime(
-          range.end.year, range.end.month, range.end.day, 23, 59, 59, 999);
+        range.end.year,
+        range.end.month,
+        range.end.day,
+        23,
+        59,
+        59,
+        999,
+      );
 
       switch (value) {
         case 'download':
@@ -252,98 +290,235 @@ class _ExportPopupButton extends HookConsumerWidget {
       icon: const Icon(Icons.download),
       tooltip: 'Export transactions',
       onSelected: onSelected,
-      itemBuilder: (_) => const [
-        PopupMenuItem(
-          value: 'download',
-          child: Row(
-            children: [
-              Icon(Icons.download, size: 20),
-              SizedBox(width: 12),
-              Text('Download file'),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: 'email',
-          child: Row(
-            children: [
-              Icon(Icons.email_outlined, size: 20),
-              SizedBox(width: 12),
-              Text('Email'),
-            ],
-          ),
-        ),
-      ],
+      itemBuilder:
+          (_) => const [
+            PopupMenuItem(
+              value: 'download',
+              child: Row(
+                children: [
+                  Icon(Icons.download, size: 20),
+                  SizedBox(width: 12),
+                  Text('Download file'),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: 'email',
+              child: Row(
+                children: [
+                  Icon(Icons.email_outlined, size: 20),
+                  SizedBox(width: 12),
+                  Text('Email'),
+                ],
+              ),
+            ),
+          ],
     );
   }
 }
 
-class _HubCard extends HookWidget {
+class _HubCard extends ConsumerWidget {
   final _HubTile tile;
   const _HubCard({required this.tile});
 
   @override
-  Widget build(BuildContext context) {
-    final isPressed = useState(false);
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> open(String route) async {
+      await context.push(route);
+      ref.invalidate(endOfDayProvider);
+    }
 
-    return GestureDetector(
-      onTapDown: (_) => isPressed.value = true,
-      onTapUp: (_) {
-        isPressed.value = false;
-        context.push(tile.route);
-      },
-      onTapCancel: () => isPressed.value = false,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(
-            color: isPressed.value ? tile.accent.withValues(alpha: 0.5) : AppColors.border,
-            width: 1.5,
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.border, width: 1.5),
+        boxShadow: AppShadows.card,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => open(tile.route),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: tile.accent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                  ),
+                  child: Icon(tile.icon, size: 28, color: tile.accent),
+                ),
+                const Gap(AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tile.label,
+                        style: AppTextStyles.headingSm,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const Gap(2),
+                      Text(
+                        tile.description,
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => open(tile.historyRoute),
+                  icon: const Icon(Icons.history_rounded, size: 18),
+                  label: const Text('History'),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ),
           ),
-          boxShadow: AppShadows.card,
         ),
+      ),
+    );
+  }
+}
+
+class _EndOfDayCard extends ConsumerWidget {
+  const _EndOfDayCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(endOfDayProvider).value;
+    if (status == null) return const SizedBox.shrink();
+
+    final steps = [
+      _DayStep(
+        done: status.unsyncedSales == 0,
+        title:
+            status.unsyncedSales == 0
+                ? 'All sales synced'
+                : '${status.unsyncedSales} sale${status.unsyncedSales == 1 ? '' : 's'} not synced yet',
+        route: '/transactions',
+      ),
+      _DayStep(
+        done: status.xDone,
+        title: 'X-Reading closed today',
+        route: '/cashier-accounting/x-reading',
+      ),
+      _DayStep(
+        done: status.dailyDone,
+        title: 'Daily Report closed today',
+        route: '/cashier-accounting/daily-report',
+      ),
+      if (status.zDone != null)
+        _DayStep(
+          done: status.zDone!,
+          title: 'Z-Reading closed today',
+          route: '/cashier-accounting/z-reading',
+        ),
+    ];
+    final left = steps.where((s) => !s.done).length;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        boxShadow: AppShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('End of day', style: AppTextStyles.headingSm),
+          Text(
+            left == 0
+                ? 'Everything is closed for today.'
+                : 'In order, top to bottom.',
+            style: AppTextStyles.bodySm.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const Gap(AppSpacing.xs),
+          for (final step in steps) _DayStepRow(step: step),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayStep {
+  final bool done;
+  final String title;
+  final String route;
+  const _DayStep({
+    required this.done,
+    required this.title,
+    required this.route,
+  });
+}
+
+class _DayStepRow extends ConsumerWidget {
+  final _DayStep step;
+  const _DayStepRow({required this.step});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return InkWell(
+      onTap:
+          step.done
+              ? null
+              : () async {
+                await context.push(step.route);
+                ref.invalidate(endOfDayProvider);
+              },
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSpacing.touchMin),
         child: Row(
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: tile.accent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-              ),
-              child: Icon(tile.icon, size: 28, color: tile.accent),
+            Icon(
+              step.done
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked,
+              color: step.done ? AppColors.success : AppColors.primary,
+              size: 22,
             ),
             const Gap(AppSpacing.md),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tile.label,
-                    style: AppTextStyles.headingSm,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const Gap(2),
-                  Text(
-                    tile.description,
-                    style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+              child: Text(
+                step.title,
+                style: AppTextStyles.labelLg.copyWith(
+                  color:
+                      step.done
+                          ? AppColors.textSecondary
+                          : AppColors.textPrimary,
+                ),
               ),
             ),
-            TextButton.icon(
-              onPressed: () => context.push(tile.historyRoute),
-              icon: const Icon(Icons.history_rounded, size: 18),
-              label: const Text('History'),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+            if (!step.done)
+              const Padding(
+                padding: EdgeInsets.only(right: AppSpacing.sm),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.textSecondary,
+                ),
+              ),
           ],
         ),
       ),

@@ -26,10 +26,15 @@ abstract class OrderEventsLocalRepository {
     required String storeId,
   });
 
-  /// Deletes every persisted order for [storeId]. Called at the start of a
-  /// history sync, inside the same transaction as the re-insert, so the
-  /// local table is rebuilt from the server response.
-  Future<Result<void, AppError>> deleteOrdersForStore(String storeId);
+  /// The ids of every persisted order for [storeId].
+  Future<Set<String>> orderIdsForStore(String storeId);
+
+  /// Deletes the persisted [orderIds] for [storeId]: orders a history sync
+  /// found the server no longer returns.
+  Future<Result<void, AppError>> deleteOrders(
+    String storeId,
+    Set<String> orderIds,
+  );
 
   /// Removes the persisted row for [orderId] under [storeId] — the local
   /// side of a live `order.deleted` event.
@@ -82,9 +87,16 @@ class OrderEventsLocalRepositoryImpl implements OrderEventsLocalRepository {
   }
 
   @override
-  Future<Result<void, AppError>> deleteOrdersForStore(String storeId) async {
+  Future<Set<String>> orderIdsForStore(String storeId) =>
+      _dao.orderIdsForStore(storeId);
+
+  @override
+  Future<Result<void, AppError>> deleteOrders(
+    String storeId,
+    Set<String> orderIds,
+  ) async {
     try {
-      await _dao.deleteOrdersForStore(storeId);
+      await _dao.deleteOrders(storeId, orderIds);
       return const Success(null);
     } catch (e) {
       return Failure(DatabaseError(e.toString()));

@@ -15,7 +15,15 @@ class RefundAuthResult {
 }
 
 class RefundAuthDialog extends ConsumerStatefulWidget {
-  const RefundAuthDialog({super.key});
+  const RefundAuthDialog({
+    super.key,
+    this.title = 'Supervisor Authorization Required',
+    this.message,
+  });
+
+  /// What is being authorized, so the PIN prompt is never a blank check.
+  final String title;
+  final String? message;
 
   @override
   ConsumerState<RefundAuthDialog> createState() => _RefundAuthDialogState();
@@ -64,10 +72,14 @@ class _RefundAuthDialogState extends ConsumerState<RefundAuthDialog> {
 
     return AlertDialog(
       scrollable: true,
-      title: const Text('Supervisor Authorization Required'),
+      title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (widget.message != null) ...[
+            Text(widget.message!),
+            const SizedBox(height: 12),
+          ],
           authorizersAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),

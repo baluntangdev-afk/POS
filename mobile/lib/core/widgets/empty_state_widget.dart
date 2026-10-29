@@ -33,7 +33,7 @@ class EmptyStateWidget extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 subtitle!,
-                style: AppTextStyles.bodyMd.copyWith(color: AppColors.textDisabled),
+                style: AppTextStyles.bodyMd.copyWith(color: AppColors.textMuted),
                 textAlign: TextAlign.center,
               ),
             ],

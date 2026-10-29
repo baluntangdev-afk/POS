@@ -140,7 +140,7 @@ class _ModifierSheet extends HookConsumerWidget {
                         decoration: InputDecoration(
                           hintText: 'e.g. no onions, extra spicy…',
                           hintStyle: AppTextStyles.bodyMd
-                              .copyWith(color: AppColors.textDisabled),
+                              .copyWith(color: AppColors.textMuted),
                           border: OutlineInputBorder(
                             borderRadius:
                                 BorderRadius.circular(AppSpacing.radiusMd),
@@ -275,7 +275,7 @@ class _RequiredBadge extends StatelessWidget {
       ),
       child: Text(
         'Required',
-        style: AppTextStyles.labelMd.copyWith(color: Colors.white, fontSize: 10),
+        style: AppTextStyles.labelMd.copyWith(color: Colors.white, fontSize: 12),
       ),
     );
   }
@@ -303,7 +303,10 @@ class _PillChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        constraints: const BoxConstraints(minWidth: 84),
+        constraints: const BoxConstraints(
+          minWidth: 84,
+          minHeight: AppSpacing.touchMin,
+        ),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm,
@@ -395,23 +398,38 @@ class _StepBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: filled
-              ? AppColors.primary
-              : AppColors.primary.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd - 2),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: filled
-              ? Colors.white
-              : (onTap != null ? AppColors.primary : AppColors.textDisabled),
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: icon == Icons.add ? 'Increase quantity' : 'Decrease quantity',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: AppSpacing.touchMin,
+          height: AppSpacing.touchMin,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: filled
+                    ? AppColors.primary
+                    : AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMd - 2),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: filled
+                    ? Colors.white
+                    : (onTap != null
+                        ? AppColors.primary
+                        : AppColors.textDisabled),
+              ),
+            ),
+          ),
         ),
       ),
     );

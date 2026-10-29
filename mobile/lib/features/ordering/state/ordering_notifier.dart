@@ -332,8 +332,9 @@ class OrderingNotifier extends AsyncNotifier<OrderingData> {
     return receipt;
   }
 
+  // Reloads the catalog in place: dropping to a loading state first would
+  // discard the current cart (see _load) and blank the product grid.
   Future<void> refresh() async {
-    state = const AsyncValue.loading();
     state = await AsyncValue.guard(_load);
   }
 }

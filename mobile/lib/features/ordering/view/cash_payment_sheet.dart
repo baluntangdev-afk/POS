@@ -37,7 +37,7 @@ class _CashPaymentSheet extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formKey = useMemoized(GlobalKey<FormState>.new);
+    final error = useState<String?>(null);
     final controller = useTextEditingController(
       text: (initialCashReceived ?? 0) > 0 ? initialCashReceived!.toStringAsFixed(2) : '',
     );
@@ -48,6 +48,7 @@ class _CashPaymentSheet extends HookWidget {
     final replaceOnNextDigit = useState(true);
 
     void setAmount(double amount) {
+      error.value = null;
       final text = amount.toStringAsFixed(2);
       controller.value = TextEditingValue(
         text: text,
@@ -62,6 +63,7 @@ class _CashPaymentSheet extends HookWidget {
     }
 
     void appendDigit(String digit) {
+      error.value = null;
       final current = controller.text;
       if (replaceOnNextDigit.value) {
         replaceOnNextDigit.value = false;
@@ -83,6 +85,7 @@ class _CashPaymentSheet extends HookWidget {
     void backspace() {
       final current = controller.text;
       if (current.isEmpty) return;
+      error.value = null;
       replaceOnNextDigit.value = false;
       final next = current.substring(0, current.length - 1);
       controller.value = TextEditingValue(
@@ -91,118 +94,144 @@ class _CashPaymentSheet extends HookWidget {
       );
     }
 
+    void confirm() {
+      final cash = double.tryParse(controller.text);
+      if (cash == null) {
+        error.value = 'Enter the cash received, or tap Exact';
+        return;
+      }
+      if ((cash * 100).round() < (totalDue * 100).round()) {
+        error.value = 'Must be at least PHP ${totalDue.toStringAsFixed(2)}';
+        return;
+      }
+      Navigator.of(context).pop(cash);
+    }
+
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Padding(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Cash Payment',
+                      style: AppTextStyles.headingLg,
+                      textAlign: TextAlign.center,
+                    ),
+                    const Gap(AppSpacing.md),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: AppShadows.card,
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            'Total Amount Due',
+                            style: AppTextStyles.labelMd.copyWith(color: AppColors.textSecondary),
+                          ),
+                          const Gap(4),
+                          Text(
+                            'PHP ${totalDue.toStringAsFixed(2)}',
+                            style: AppTextStyles.displayMd,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Gap(AppSpacing.lg),
+                    Text(
+                      'CASH RECEIVED',
+                      style: AppTextStyles.labelMd
+                          .copyWith(color: AppColors.textSecondary, letterSpacing: 0.8),
+                    ),
+                    const Gap(AppSpacing.sm),
+                    _ExactChip(
+                      controller: controller,
+                      totalDue: totalDue,
+                      onTap: () => setAmount(totalDue),
+                    ),
+                    const Gap(AppSpacing.sm),
+                    GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: AppSpacing.sm,
+                      crossAxisSpacing: AppSpacing.sm,
+                      childAspectRatio: 2.1,
+                      children: [
+                        for (final amount in _quickAmountValues)
+                          _QuickAmountGridButton(
+                            amount: amount,
+                            onTap: () => addQuickAmount(amount),
+                          ),
+                      ],
+                    ),
+                    const Gap(AppSpacing.md),
+                    TextField(
+                      controller: controller,
+                      readOnly: true,
+                      showCursor: true,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.priceLg.copyWith(color: AppColors.primary),
+                      decoration: InputDecoration(
+                        prefixText: 'PHP ',
+                        hintText: '0.00',
+                        hintStyle: AppTextStyles.priceLg.copyWith(color: AppColors.textDisabled),
+                        errorText: error.value,
+                        filled: true,
+                        fillColor: AppColors.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                        ),
+                      ),
+                    ),
+                    const Gap(AppSpacing.md),
+                    _Keypad(onDigit: appendDigit, onBackspace: backspace),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Pinned so Confirm stays on screen however tall the keypad grows.
+          Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.lg,
-              AppSpacing.sm,
+              0,
               AppSpacing.lg,
               AppSpacing.lg,
             ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-                    ),
-                  ),
-                ),
-                Text(
-                  'Cash Payment',
-                  style: AppTextStyles.headingLg,
-                  textAlign: TextAlign.center,
-                ),
-                const Gap(AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'Total Amount Due',
-                        style: AppTextStyles.labelMd.copyWith(color: AppColors.textSecondary),
-                      ),
-                      const Gap(4),
-                      Text(
-                        'PHP ${totalDue.toStringAsFixed(2)}',
-                        style: AppTextStyles.displayMd,
-                      ),
-                    ],
-                  ),
-                ),
-                const Gap(AppSpacing.lg),
-                Text(
-                  'CASH RECEIVED',
-                  style: AppTextStyles.labelMd
-                      .copyWith(color: AppColors.textSecondary, letterSpacing: 0.8),
-                ),
-                const Gap(AppSpacing.sm),
-                _ExactChip(
-                  controller: controller,
-                  totalDue: totalDue,
-                  onTap: () => setAmount(totalDue),
-                ),
-                const Gap(AppSpacing.sm),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: AppSpacing.sm,
-                  crossAxisSpacing: AppSpacing.sm,
-                  childAspectRatio: 2.1,
-                  children: [
-                    for (final amount in _quickAmountValues)
-                      _QuickAmountGridButton(
-                        amount: amount,
-                        onTap: () => addQuickAmount(amount),
-                      ),
-                  ],
-                ),
-                const Gap(AppSpacing.md),
-                TextFormField(
-                  controller: controller,
-                  readOnly: true,
-                  showCursor: true,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.priceLg.copyWith(color: AppColors.primary),
-                  decoration: InputDecoration(
-                    prefixText: 'PHP ',
-                    hintText: totalDue.toStringAsFixed(2),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    ),
-                  ),
-                  validator: (v) {
-                    final n = double.tryParse(v ?? '');
-                    if (n == null) return 'Enter a valid amount';
-                    if (n < totalDue) {
-                      return 'Must be at least PHP ${totalDue.toStringAsFixed(2)}';
-                    }
-                    return null;
-                  },
-                ),
-                const Gap(AppSpacing.md),
-                _Keypad(onDigit: appendDigit, onBackspace: backspace),
                 _ChangeSection(controller: controller, totalDue: totalDue),
-                const Gap(AppSpacing.lg),
+                const Gap(AppSpacing.md),
                 Row(
                   children: [
                     Expanded(
@@ -220,11 +249,7 @@ class _CashPaymentSheet extends HookWidget {
                     const Gap(AppSpacing.md),
                     Expanded(
                       child: GradientFilledButton(
-                        onPressed: () {
-                          if (!formKey.currentState!.validate()) return;
-                          final amount = double.tryParse(controller.text) ?? 0.0;
-                          Navigator.of(context).pop(amount);
-                        },
+                        onPressed: confirm,
                         child: const Text('Confirm'),
                       ),
                     ),
@@ -233,7 +258,7 @@ class _CashPaymentSheet extends HookWidget {
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -346,7 +371,7 @@ class _QuickAmountChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        constraints: const BoxConstraints(minWidth: 72, minHeight: AppSpacing.touchMin - 8),
+        constraints: const BoxConstraints(minWidth: 72, minHeight: AppSpacing.touchMin),
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         decoration: BoxDecoration(

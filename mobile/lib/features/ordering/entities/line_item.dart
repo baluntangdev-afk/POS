@@ -1,5 +1,9 @@
 import 'discount.dart';
 
+extension CentsRounding on double {
+  double get roundedToCents => (this * 100).round() / 100;
+}
+
 class SelectedModifierOption {
   final int optionId;
   final String name;
@@ -51,15 +55,21 @@ class LineItem {
     this.variantName = '',
   });
 
+  // Single-variant products are often named after the product itself.
+  String get displayName =>
+      variantName.isEmpty || variantName == productName
+          ? productName
+          : '$productName ($variantName)';
+
   double get modifierTotal =>
       modifiers.expand((g) => g.selected).fold(0.0, (s, o) => s + o.additionalPrice);
 
   double get unitPrice => basePrice + modifierTotal;
-  double get lineSubtotal => unitPrice * quantity;
+  double get lineSubtotal => (unitPrice * quantity).roundedToCents;
   double get discountAmount => discount?.calculateAmount(lineSubtotal) ?? 0;
 
   bool get isVatExempt => discount?.isVatExempt ?? false;
-  double get lineTotal => lineSubtotal - discountAmount;
+  double get lineTotal => (lineSubtotal - discountAmount).roundedToCents;
 
   // VAT is computed on what the customer actually pays (net of discount).
   double get vatExclusiveAmount => lineTotal.vatExclusiveAmount;

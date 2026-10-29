@@ -15,6 +15,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../data/backend_api/errors/api_exception.dart';
 import '../../../data/backend_api/sources/transaction_sync_api.dart';
+import '../../auth/state/auth_providers.dart';
+import '../../auth/state/auth_state.dart';
 import '../../live_orders/repositories/webhook_auth_repository.dart';
 import '../../live_orders/use_cases/webhook_auth_error.dart';
 import '../../settings/state/store_info_notifier.dart';
@@ -34,6 +36,10 @@ class TransactionsScreen extends HookConsumerWidget {
     final syncProgress = ref.watch(transactionSyncProgressProvider);
     final isSyncing = syncProgress != null;
     final isUnsyncing = useState(false);
+    final authState = ref.watch(authNotifierProvider);
+    // Re-queuing every sale for upload is a supervisor decision.
+    final canUnsync =
+        authState is AuthAuthenticated && authState.user.isAdminOrSupervisor;
 
     useEffect(() {
       final storeId = ref.read(storeInfoProvider).value?.storeId ?? '';
@@ -160,6 +166,23 @@ class TransactionsScreen extends HookConsumerWidget {
             icon: Icon(Icons.arrow_back),
           ),
           actions: [
+            if (canUnsync)
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (_) => handleManualUnsync(),
+                itemBuilder:
+                    (_) => [
+                      PopupMenuItem(
+                        value: 'unsync',
+                        enabled: !isUnsyncing.value,
+                        child: Text(
+                          isUnsyncing.value
+                              ? 'Unsyncing…'
+                              : 'Unsync transactions',
+                        ),
+                      ),
+                    ],
+              ),
             IconButton(
               icon: const Icon(Icons.calendar_today_outlined),
               tooltip: 'Filter by date',
@@ -179,14 +202,11 @@ class TransactionsScreen extends HookConsumerWidget {
             ),
           ],
         ),
-        floatingActionButton: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
+        floatingActionButton:
             FloatingActionButton.extended(
               heroTag: 'sync-transactions',
               onPressed: isSyncing ? null : handleManualSync,
-              backgroundColor: const Color(0xFF1B7A8C),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               icon:
                   isSyncing
@@ -205,29 +225,7 @@ class TransactionsScreen extends HookConsumerWidget {
                     : 'Sync All',
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            FloatingActionButton.extended(
-              heroTag: 'unsync-transactions',
-              onPressed: isUnsyncing.value ? null : handleManualUnsync,
-              backgroundColor: AppColors.surface,
-              foregroundColor: const Color(0xFF1B7A8C),
-              icon:
-                  isUnsyncing.value
-                      ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.2,
-                          valueColor: AlwaysStoppedAnimation(Color(0xFF1B7A8C)),
-                        ),
-                      )
-                      : const Icon(Icons.sync_disabled_rounded),
-              label: Text(
-                isUnsyncing.value ? 'Unsyncing…' : 'Unsync Transactions',
-              ),
-            ),
-          ],
-        ),
+
         body: Column(
           children: [
             Padding(
@@ -265,7 +263,12 @@ class TransactionsScreen extends HookConsumerWidget {
                         return false;
                       },
                       child: ListView.separated(
-                        padding: const EdgeInsets.all(AppSpacing.md),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.md,
+                          AppSpacing.md,
+                          96,
+                        ),
                         itemCount: page.items.length,
                         separatorBuilder:
                             (_, __) => const SizedBox(height: AppSpacing.sm),
@@ -402,7 +405,7 @@ class _TransactionTile extends StatelessWidget {
                       style: AppTextStyles.bodySm.copyWith(
                         color: statusColor,
                         fontWeight: FontWeight.w700,
-                        fontSize: 10,
+                        fontSize: 12,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

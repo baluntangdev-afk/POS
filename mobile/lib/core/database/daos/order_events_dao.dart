@@ -56,12 +56,20 @@ class OrderEventsDao extends DatabaseAccessor<AppDatabase> with _$OrderEventsDao
         .watch();
   }
 
-  /// Deletes every persisted order for [storeId]. Called at the start of a
-  /// history sync (inside the same transaction as the re-insert) so the
-  /// local table is rebuilt from the server response — propagating
-  /// server-side deletions without any per-row bookkeeping.
-  Future<void> deleteOrdersForStore(String storeId) {
-    return (delete(orderEventsTable)..where((t) => t.storeId.equals(storeId)))
+  /// The ids of every persisted order for [storeId].
+  Future<Set<String>> orderIdsForStore(String storeId) async {
+    final rows = await (selectOnly(orderEventsTable)
+          ..addColumns([orderEventsTable.orderId])
+          ..where(orderEventsTable.storeId.equals(storeId)))
+        .get();
+    return rows.map((r) => r.read(orderEventsTable.orderId)!).toSet();
+  }
+
+  /// Deletes the persisted [orderIds] for [storeId] — orders the server no
+  /// longer returns.
+  Future<void> deleteOrders(String storeId, Set<String> orderIds) {
+    return (delete(orderEventsTable)
+          ..where((t) => t.storeId.equals(storeId) & t.orderId.isIn(orderIds)))
         .go();
   }
 

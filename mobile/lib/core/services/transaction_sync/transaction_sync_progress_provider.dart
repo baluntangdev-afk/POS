@@ -10,7 +10,7 @@ import 'transaction_sync_service.dart';
 /// (see `SalesDao.onSyncNeeded`), so the app can push it within seconds
 /// instead of waiting for the next reconnect edge or 15-minute WorkManager
 /// tick.
-final salesSyncTriggerProvider = StreamProvider<void>((ref) {
+final salesSyncTriggerProvider = StreamProvider<int>((ref) {
   return ref.watch(databaseProvider).salesDao.onSyncNeeded;
 });
 

@@ -98,7 +98,10 @@ class _KeypadCell extends StatelessWidget {
                   ),
                   child:
                       isDelete
-                          ? const Icon(Icons.backspace_outlined)
+                          ? const Icon(
+                            Icons.backspace_outlined,
+                            semanticLabel: 'Delete last digit',
+                          )
                           : Text(keyLabel, style: AppTextStyles.headingMd),
                 ),
       ),

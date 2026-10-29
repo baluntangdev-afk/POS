@@ -148,7 +148,7 @@ class _ItemSelectionList extends StatelessWidget {
               Text(
                 'SELECT ITEMS',
                 style: AppTextStyles.labelMd.copyWith(
-                  color: AppColors.textDisabled,
+                  color: AppColors.textMuted,
                   letterSpacing: 0.6,
                 ),
               ),
@@ -175,7 +175,7 @@ class _ItemSelectionList extends StatelessWidget {
                     child: Text(
                       'No items in cart',
                       style: AppTextStyles.bodyMd.copyWith(
-                        color: AppColors.textDisabled,
+                        color: AppColors.textMuted,
                       ),
                     ),
                   )

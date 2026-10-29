@@ -85,15 +85,20 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
   // TODO: replace with a per-terminal/store code once multi-terminal support lands.
   static const _terminalCode = '001';
 
-  final _onSyncNeededController = StreamController<void>.broadcast();
+  final _onSyncNeededController = StreamController<int>.broadcast();
+  var _syncSeq = 0;
 
   /// Fires right after a sale/refund/void commits into a syncable state, so
   /// listeners (see `salesSyncTriggerProvider`) can push it immediately
   /// instead of waiting for the next reconnect edge or WorkManager tick.
-  Stream<void> get onSyncNeeded => _onSyncNeededController.stream;
+  // Emits a counter, not null: Riverpod drops equal consecutive AsyncData
+  // values, so a void stream would only notify the first event.
+  Stream<int> get onSyncNeeded => _onSyncNeededController.stream;
 
   void _notifySyncNeeded() {
-    if (!_onSyncNeededController.isClosed) _onSyncNeededController.add(null);
+    if (!_onSyncNeededController.isClosed) {
+      _onSyncNeededController.add(++_syncSeq);
+    }
   }
 
   Future<int> insertSale(SalesTableCompanion companion) =>
@@ -179,7 +184,7 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
         ));
       }
 
-      final soNumber = await _generateSoNumber(now);
+      final soNumber = await _generateSoNumber(now, storeInfo?.storeId ?? '');
       await (update(salesTable)..where((t) => t.id.equals(saleId)))
           .write(SalesTableCompanion(soNumber: Value(soNumber)));
 
@@ -187,11 +192,12 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
     });
   }
 
-  /// Builds a SO-{terminalCode}-{year}-{sequence} number, where sequence is
-  /// the count of sales already created in that year (yearly reset).
-  /// Must be called after the sale row has been inserted, within the same
-  /// transaction, so the count includes it.
-  Future<String> _generateSoNumber(DateTime createdAt) async {
+  /// Builds {storeId}-{epoch ms}. An unregistered device (empty storeId) falls
+  /// back to SO-{terminalCode}-{year}-{sequence}, where sequence is the count
+  /// of sales already created in that year, so it must run after the sale row
+  /// is inserted, within the same transaction.
+  Future<String> _generateSoNumber(DateTime createdAt, String storeId) async {
+    if (storeId.isNotEmpty) return '$storeId-${createdAt.millisecondsSinceEpoch}';
     final year = createdAt.year;
     final yearStart = DateTime(year);
     final yearEnd = DateTime(year + 1);
@@ -301,7 +307,7 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
           ? grossAmount.vatExclusiveAmount - itemDiscountAmount
           : grossAmount - itemDiscountAmount;
       final productName = item.productName ?? cartivo?.name ?? product?.name ?? 'Unknown Product';
-      final description = item.variantName.isEmpty
+      final description = item.variantName.isEmpty || item.variantName == productName
           ? productName
           : '$productName (${item.variantName})';
       receiptItems.add(ReceiptItem(

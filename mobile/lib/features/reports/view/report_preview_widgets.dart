@@ -90,7 +90,7 @@ class ReportDivider extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(
             dashCount,
-            (_) => Text(char, style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
+            (_) => Text(char, style: AppTextStyles.bodySm.copyWith(fontSize: 12)),
           ),
         );
       },

@@ -32,7 +32,15 @@ class ReceiptNotifier extends AsyncNotifier<Receipt> {
 
   Future<bool> printBuiltIn() => _print(PrintService.printReceiptBuiltIn);
 
-  Future<bool> printBluetooth() => _print(PrintService.printReceiptBluetooth);
+  Future<bool> printOrderSlip() async {
+    if (!state.hasValue) return false;
+    final storeInfo = await ref.read(databaseProvider).storeInfoDao.getStoreInfo();
+    return PrintService.printOrderSlip(
+      state.requireValue,
+      storeName: storeInfo?.storeName,
+      terminalName: storeInfo?.terminalName,
+    );
+  }
 
   Future<bool> _print(
     Future<bool> Function(

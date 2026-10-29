@@ -47,18 +47,19 @@ class RestoreBackupDialog extends HookConsumerWidget {
 
       final confirmed = await showDialog<bool>(
         context: context,
+        barrierDismissible: false,
         builder: (context) => AlertDialog(
           title: const Text('Replace All Data?'),
-          content: const Text(
-            'This will replace all data currently on this device with the '
-            'contents of this backup. A safety backup of the current data '
-            'will be made first, and you will be logged out once the '
-            'restore completes. Continue?',
+          content: Text(
+            'Everything on this device will be replaced with the contents '
+            'of ${pickedFileName.value ?? 'this backup'}. A safety backup of '
+            'the current data is made first, and you will be signed out when '
+            'the restore finishes.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: const Text('Keep my data'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
@@ -131,54 +132,58 @@ class RestoreBackupDialog extends HookConsumerWidget {
       }
     }
 
-    return AlertDialog(
-      title: const Text('Restore Data'),
-      content: SingleChildScrollView(
-        child: SizedBox(
-          width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Choose a backup .zip file to restore it onto this device.',
-                style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
-              ),
-              const Gap(AppSpacing.md),
-              OutlinedButton.icon(
-                onPressed: pickFile,
-                icon: const Icon(Icons.attach_file_rounded, size: 18),
-                label: Text(pickedFileName.value ?? 'Choose backup file'),
-              ),
-              if (errorMessage.value != null) ...[
-                const Gap(AppSpacing.sm),
+    // Closing mid-restore would skip the sign-out that follows replaced data.
+    return PopScope(
+      canPop: !isRestoring.value,
+      child: AlertDialog(
+        title: const Text('Restore Data'),
+        content: SingleChildScrollView(
+          child: SizedBox(
+            width: 400,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  errorMessage.value!,
-                  style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
+                  'Choose a backup .zip file to restore it onto this device.',
+                  style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
                 ),
+                const Gap(AppSpacing.md),
+                OutlinedButton.icon(
+                  onPressed: pickFile,
+                  icon: const Icon(Icons.attach_file_rounded, size: 18),
+                  label: Text(pickedFileName.value ?? 'Choose backup file'),
+                ),
+                if (errorMessage.value != null) ...[
+                  const Gap(AppSpacing.sm),
+                  Text(
+                    errorMessage.value!,
+                    style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: isRestoring.value ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: (!isRestoring.value && pickedFilePath.value != null)
+                ? onRestorePressed
+                : null,
+            child: isRestoring.value
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text('Restore'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: isRestoring.value ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: (!isRestoring.value && pickedFilePath.value != null)
-              ? onRestorePressed
-              : null,
-          child: isRestoring.value
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                )
-              : const Text('Restore'),
-        ),
-      ],
     );
   }
 }

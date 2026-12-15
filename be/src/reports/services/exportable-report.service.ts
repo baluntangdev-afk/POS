@@ -11,7 +11,6 @@ import { STATUS_FILTER } from '../reports.constants';
 import { SalesReportMapper } from '../mapper/sales-report.mapper';
 import { toHourlySalesDataItemDto } from '../mapper/hourly-sales-report.mapper';
 import { toProductSalesItemDto } from '../mapper/product-sales-report.mapper';
-import { toProductVariantSalesItemDto } from '../mapper/product-variant-sales-report.mapper';
 import { toProductGroupSalesItemDto } from '../mapper/product-group-sales-report.mapper';
 import { toPaymentMethodSalesItemDto } from '../mapper/payment-sales-report.mapper';
 import { toUserSalesItemDto } from '../mapper/user-sales-report.mapper';
@@ -19,17 +18,10 @@ import { ExportableReportResponseDto } from '../dto/exportable-report-response.d
 import { SalesResponseDto } from '../dto/sales-response.dto';
 import { HourlySalesDataItemDto } from '../dto/hourly-sales-response.dto';
 import { ProductSalesDataItemDto } from '../dto/product-sales-response.dto';
-import { ProductVariantSalesDataItemDto } from '../dto/product-variant-sales-response.dto';
 import { ProductGroupSalesDataItemDto } from '../dto/product-group-sales-response.dto';
 import { PaymentMethodSalesDataItemDto } from '../dto/payment-sales-response.dto';
 import { UserSalesDataItemDto } from '../dto/user-sales-response.dto';
-import type {
-  SalesByPeriodRawRow,
-  SalesReportRawRow,
-  IdNameTotalSalesRawRow,
-  PaymentMethodSalesRawRow,
-  ProductVariantSalesRawRow,
-} from '../reports.interface';
+import type { SalesByPeriodRawRow, SalesReportRawRow, IdNameTotalSalesRawRow, PaymentMethodSalesRawRow } from '../reports.interface';
 
 const HOUR_KEY_FORMAT = 'YYYY-MM-DDTHH:mm';
 
@@ -62,42 +54,23 @@ export class ExportableReportService {
         summary: SalesReportMapper.toDto(null),
         hourlyBreakdown: [],
         byProduct: [],
-        byProductVariant: [],
         byProductGroup: [],
         byPayment: [],
         byCashier: [],
       };
     }
 
-    const [
-      summary,
-      hourlyBreakdown,
-      byProduct,
-      byProductVariant,
-      byProductGroup,
-      byPayment,
-      byCashier,
-    ] = await Promise.all([
-      this._getSummary(startDate, endDate),
-      this._getHourlyBreakdown(startDate, endDate),
-      this._getByProduct(startDate, endDate),
-      this._getByProductVariant(startDate, endDate),
-      this._getByProductGroup(startDate, endDate),
-      this._getByPayment(startDate, endDate),
-      this._getByCashier(startDate, endDate),
-    ]);
+    const [summary, hourlyBreakdown, byProduct, byProductGroup, byPayment, byCashier] =
+      await Promise.all([
+        this._getSummary(startDate, endDate),
+        this._getHourlyBreakdown(startDate, endDate),
+        this._getByProduct(startDate, endDate),
+        this._getByProductGroup(startDate, endDate),
+        this._getByPayment(startDate, endDate),
+        this._getByCashier(startDate, endDate),
+      ]);
 
-    return {
-      date,
-      count,
-      summary,
-      hourlyBreakdown,
-      byProduct,
-      byProductVariant,
-      byProductGroup,
-      byPayment,
-      byCashier,
-    };
+    return { date, count, summary, hourlyBreakdown, byProduct, byProductGroup, byPayment, byCashier };
   }
 
   async markExported(date: string): Promise<{ updatedCount: number }> {
@@ -226,38 +199,6 @@ export class ExportableReportService {
 
     const rawRows = await qb.getRawMany<IdNameTotalSalesRawRow>();
     return rawRows.map((row) => toProductSalesItemDto(row));
-  }
-
-  private async _getByProductVariant(
-    startDate: Date,
-    endDate: Date,
-  ): Promise<ProductVariantSalesDataItemDto[]> {
-    const qb = this.salesOrderItemRepository
-      .createQueryBuilder('soi')
-      .innerJoin('soi.salesOrder', 'so')
-      .innerJoin('soi.productVariant', 'pv')
-      .innerJoin('pv.product', 'p')
-      .select('pv.id', 'id')
-      .addSelect('p.id', 'productId')
-      .addSelect('p.name', 'productName')
-      .addSelect('pv.name', 'variantName')
-      .addSelect(
-        `SUM(soi.item_total_amount - COALESCE((SELECT SUM(ri.refund_amount) FROM refund_items ri WHERE ri.sales_order_item_id = soi.id), 0))`,
-        'totalSales',
-      )
-      .addSelect('SUM(soi.qty)', 'quantity')
-      .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
-      .andWhere('soi.add_on = :addOn', { addOn: false })
-      .andWhere('so.done_export = :doneExport', { doneExport: false })
-      .andWhere('so.so_date BETWEEN :startDate AND :endDate', { startDate, endDate })
-      .groupBy('pv.id')
-      .addGroupBy('p.id')
-      .addGroupBy('p.name')
-      .addGroupBy('pv.name')
-      .orderBy('SUM(soi.item_total_amount)', 'DESC');
-
-    const rawRows = await qb.getRawMany<ProductVariantSalesRawRow>();
-    return rawRows.map((row) => toProductVariantSalesItemDto(row));
   }
 
   private async _getByProductGroup(startDate: Date, endDate: Date): Promise<ProductGroupSalesDataItemDto[]> {

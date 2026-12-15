@@ -16,31 +16,76 @@ import '../entities/cashier_daily_report.dart';
 import '../entities/cashier_x_reading.dart';
 import '../entities/z_reading.dart';
 import '../state/cashier_report_history_notifier.dart';
+import '../use_cases/export_product_variant_sales_csv.dart';
 import 'report_preview_widgets.dart';
 
 const int _historyPageLimit = 10;
 
-class CashierReportsScreen extends StatelessWidget {
+class CashierReportsScreen extends HookConsumerWidget {
   const CashierReportsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const body = DefaultTabController(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isExporting = useState(false);
+
+    Future<void> exportVariantCsv() async {
+      if (isExporting.value) return;
+      isExporting.value = true;
+      try {
+        final path = await ref.read(exportProductVariantSalesCsvProvider)();
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Variant sales CSV saved to $path'),
+            backgroundColor: ColorSet.primary,
+          ),
+        );
+      } catch (e) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export failed: $e'),
+            backgroundColor: ColorSet.danger,
+          ),
+        );
+      } finally {
+        isExporting.value = false;
+      }
+    }
+
+    final body = DefaultTabController(
       length: 3,
       child: Column(
         children: [
-          TopAppBar(title: 'Reports'),
-          ColoredBox(
+          TopAppBar(
+            title: 'Reports',
+            trailing: IconButton(
+              onPressed: isExporting.value ? null : exportVariantCsv,
+              tooltip: 'Download sales by variant (CSV)',
+              icon: isExporting.value
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.table_view_outlined, color: Colors.white),
+            ),
+          ),
+          const ColoredBox(
             color: Colors.white,
             child: TabBar(
               labelColor: ColorSet.primary,
               unselectedLabelColor: POSColors.textTertiary,
               indicatorColor: ColorSet.primary,
               labelStyle: TextStyle(fontWeight: FontWeight.w700),
-              tabs: [Tab(text: 'X-Reading'), Tab(text: 'Cashier Daily Report'), Tab(text: 'Z-Reading')],
+              tabs: [
+                Tab(text: 'X-Reading'),
+                Tab(text: 'Cashier Daily Report'),
+                Tab(text: 'Z-Reading'),
+              ],
             ),
           ),
-          Expanded(
+          const Expanded(
             child: TabBarView(
               children: [_XReadingHistoryTab(), _DailyReportHistoryTab(), _ZReadingHistoryTab()],
             ),
@@ -49,7 +94,7 @@ class CashierReportsScreen extends StatelessWidget {
       ),
     );
 
-    return const WindowsScaffold(backgroundColor: ColorSet.background, body: body);
+    return WindowsScaffold(backgroundColor: ColorSet.background, body: body);
   }
 }
 

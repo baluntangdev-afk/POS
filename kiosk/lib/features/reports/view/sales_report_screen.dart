@@ -79,18 +79,36 @@ class SalesReportScreen extends HookConsumerWidget {
       return null;
     }, const []);
 
-    final exportButton = IconButton(
-      onPressed: exportState.isExporting
-          ? null
-          : () => ref.read(exportNotifierProvider.notifier).export(DateTime.now()),
-      tooltip: 'Export Today\'s Report',
-      icon: exportState.isExporting
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            )
-          : const Icon(Icons.file_download_outlined, color: Colors.white),
+    final exportButtons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          onPressed: exportState.isExporting
+              ? null
+              : () {
+                  final notifier = ref.read(salesReportProvider.notifier);
+                  ref.read(exportNotifierProvider.notifier).exportProductVariantCsv(
+                    startDate: notifier.exportStartDate(),
+                    endDate: notifier.exportEndDate(),
+                  );
+                },
+          tooltip: 'Download sales by variant (CSV)',
+          icon: const Icon(Icons.table_view_outlined, color: Colors.white),
+        ),
+        IconButton(
+          onPressed: exportState.isExporting
+              ? null
+              : () => ref.read(exportNotifierProvider.notifier).export(DateTime.now()),
+          tooltip: "Export Today's Report (Excel)",
+          icon: exportState.isExporting
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : const Icon(Icons.file_download_outlined, color: Colors.white),
+        ),
+      ],
     );
 
     Widget content = ColoredBox(
@@ -116,7 +134,7 @@ class SalesReportScreen extends HookConsumerWidget {
                   if (context.canPop()) context.pop();
                 },
                 title: 'Sales Report',
-                trailing: exportButton,
+                trailing: exportButtons,
               ),
             ),
             ColoredBox(

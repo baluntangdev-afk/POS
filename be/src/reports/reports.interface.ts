@@ -32,6 +32,18 @@ export interface IdNameTotalSalesRawRow {
 }
 
 /**
+ * Raw row for product-variant sales (Ice / Hot / Cold, etc.).
+ */
+export interface ProductVariantSalesRawRow {
+  id: number;
+  productId: number;
+  productName: string;
+  variantName: string;
+  totalSales: string;
+  quantity: string;
+}
+
+/**
  * Raw row for payment method sales report (name from enum, totalSales from DB; id assigned in mapper).
  */
 export interface PaymentMethodSalesRawRow {

@@ -15,7 +15,7 @@ ZReading _report({DateTime? periodStart}) => ZReading(
   beginningBalance: 152340,
   endingBalance: 171390,
   salesByPaymentMethod: const [NameAmount(name: 'Cash', amount: 19050)],
-  salesByCategory: const [NameAmount(name: 'Beverages', amount: 19050)],
+  salesByCategory: const [CategorySales(name: 'Beverages', amount: 19050, quantity: 187)],
   totalSales: 19050,
   totalTransactions: 43,
   completedTransactions: 42,
@@ -45,6 +45,10 @@ class _FakeCashierReportRepository implements CashierReportRepository {
     getCallCount++;
     return report;
   }
+
+  @override
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview() async =>
+      throw UnimplementedError();
 
   @override
   Future<ZReading> closeZReading({required String authorizerId, required String pin}) async {

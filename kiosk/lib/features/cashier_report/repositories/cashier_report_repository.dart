@@ -1,5 +1,4 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../data/backend_api/sources/reports_api.dart';
@@ -35,6 +34,8 @@ abstract class CashierReportRepository {
   Future<CashierDailyReport> getDailyReportHistoryDetail(String id);
 
   Future<ZReading> getZReading();
+
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview();
 
   Future<ZReading> closeZReading({required String authorizerId, required String pin});
 
@@ -123,6 +124,12 @@ class CashierReportRepositoryImpl implements CashierReportRepository {
   @override
   Future<ZReading> getZReading() async {
     final dto = await _reportsApi.getZReading();
+    return dto.toEntity;
+  }
+
+  @override
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview() async {
+    final dto = await _reportsApi.getZReadingMenuSamplePreview();
     return dto.toEntity;
   }
 

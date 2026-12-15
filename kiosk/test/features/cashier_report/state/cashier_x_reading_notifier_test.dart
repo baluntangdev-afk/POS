@@ -80,6 +80,10 @@ class _FakeCashierReportRepository implements CashierReportRepository {
   Future<ZReading> getZReading() async => throw UnimplementedError();
 
   @override
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview() async =>
+      throw UnimplementedError();
+
+  @override
   Future<ZReading> closeZReading({required String authorizerId, required String pin}) async =>
       throw UnimplementedError();
 
@@ -129,6 +133,10 @@ class _ThrowingCashierReportRepository implements CashierReportRepository {
 
   @override
   Future<ZReading> getZReading() async => throw UnimplementedError();
+
+  @override
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview() async =>
+      throw UnimplementedError();
 
   @override
   Future<ZReading> closeZReading({required String authorizerId, required String pin}) async =>

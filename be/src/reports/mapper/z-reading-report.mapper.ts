@@ -3,6 +3,7 @@ import { NameAmountDto } from '../dto/cashier-x-reading-response.dto';
 import {
   CategorySalesDto,
   ZReadingCashierBreakdownDto,
+  ZReadingMenuSamplePreviewDto,
   ZReadingResponseDto,
 } from '../dto/z-reading-response.dto';
 import type {
@@ -32,6 +33,9 @@ export interface ZReadingRawInputs {
   cashierBreakdownRows: ZReadingCashierBreakdownRawRow[];
   beginningBalance: number;
 }
+
+const MENU_SAMPLE_RATIO = 0.4;
+const MENU_SAMPLE_PERCENTAGE = MENU_SAMPLE_RATIO * 100;
 
 /**
  * Maps the parallel query results for the store-wide Z-Reading report into a single response
@@ -82,6 +86,58 @@ export class ZReadingReportMapper {
       totalQuantitySold: toDecimalNumber(raw.quantity?.totalQuantitySold, 0),
       salesByCashier: toSalesByCashier(raw.cashierBreakdownRows),
     };
+  }
+
+  /**
+   * Wraps a report already computed from a random 40% order sample.
+   * Amounts are the real order prices — nothing is scaled or adjusted.
+   */
+  static toMenuSamplePreviewFromOrders(
+    dto: ZReadingResponseDto,
+    sourceOrderCount: number,
+    includedOrderCount: number,
+  ): ZReadingMenuSamplePreviewDto {
+    return {
+      reportType: 'MENU_SAMPLE_PREVIEW' as const,
+      isOfficial: false,
+      selectionMethod: 'RANDOM' as const,
+      includedPercentage: MENU_SAMPLE_PERCENTAGE,
+      sourceOrderCount,
+      includedOrderCount,
+      terminalName: dto.terminalName,
+      periodStart: dto.periodStart,
+      periodEnd: dto.periodEnd,
+      reportGeneratedAt: dto.reportGeneratedAt,
+      beginningBalance: dto.beginningBalance,
+      endingBalance: dto.endingBalance,
+      salesByPaymentMethod: dto.salesByPaymentMethod,
+      salesByCategory: dto.salesByCategory,
+      totalMenuSales: dto.totalSales,
+      totalSales: dto.totalSales,
+      totalMenuQuantity: dto.totalQuantitySold,
+      totalTransactions: dto.totalTransactions,
+      completedTransactions: dto.completedTransactions,
+      voidedTransactions: dto.voidedTransactions,
+      refundedTransactions: dto.refundedTransactions,
+      discounts: dto.discounts,
+      totalDiscounts: dto.totalDiscounts,
+      vatSales: dto.vatSales,
+      vatAmount: dto.vatAmount,
+      vatExemptSales: dto.vatExemptSales,
+      cashCollected: dto.cashCollected,
+      totalQuantitySold: dto.totalQuantitySold,
+      salesByCashier: dto.salesByCashier,
+      note: 'Non-official random 40% menu-order sample. Real prices. Not valid for financial closing.',
+    };
+  }
+
+  /** @deprecated Prefer sampling orders via the service, then toMenuSamplePreviewFromOrders. */
+  static toRandomMenuSamplePreview(dto: ZReadingResponseDto): ZReadingMenuSamplePreviewDto {
+    return this.toMenuSamplePreviewFromOrders(
+      dto,
+      dto.completedTransactions,
+      dto.completedTransactions,
+    );
   }
 }
 

@@ -85,6 +85,66 @@ class ZReading with ZReadingMappable {
   final List<ZReadingCashierBreakdown> salesByCashier;
 }
 
+class ZReadingMenuSamplePreview {
+  const ZReadingMenuSamplePreview({
+    required this.includedPercentage,
+    required this.sourceOrderCount,
+    required this.includedOrderCount,
+    required this.terminalName,
+    required this.periodStart,
+    required this.periodEnd,
+    required this.reportGeneratedAt,
+    required this.beginningBalance,
+    required this.endingBalance,
+    required this.salesByPaymentMethod,
+    required this.salesByCategory,
+    required this.totalMenuSales,
+    required this.totalSales,
+    required this.totalMenuQuantity,
+    required this.totalTransactions,
+    required this.completedTransactions,
+    required this.voidedTransactions,
+    required this.refundedTransactions,
+    required this.discounts,
+    required this.totalDiscounts,
+    required this.vatSales,
+    required this.vatAmount,
+    required this.vatExemptSales,
+    required this.cashCollected,
+    required this.totalQuantitySold,
+    required this.salesByCashier,
+    required this.note,
+  });
+
+  final int includedPercentage;
+  final int sourceOrderCount;
+  final int includedOrderCount;
+  final String terminalName;
+  final DateTime? periodStart;
+  final DateTime? periodEnd;
+  final DateTime reportGeneratedAt;
+  final double beginningBalance;
+  final double endingBalance;
+  final List<NameAmount> salesByPaymentMethod;
+  final List<CategorySales> salesByCategory;
+  final double totalMenuSales;
+  final double totalSales;
+  final int totalMenuQuantity;
+  final int totalTransactions;
+  final int completedTransactions;
+  final int voidedTransactions;
+  final int refundedTransactions;
+  final List<NameAmount> discounts;
+  final double totalDiscounts;
+  final double vatSales;
+  final double vatAmount;
+  final double vatExemptSales;
+  final double cashCollected;
+  final int totalQuantitySold;
+  final List<ZReadingCashierBreakdown> salesByCashier;
+  final String note;
+}
+
 @MappableClass()
 class ZReadingHistoryItem with ZReadingHistoryItemMappable {
   const ZReadingHistoryItem({

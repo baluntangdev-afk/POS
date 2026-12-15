@@ -155,6 +155,138 @@ export class ZReadingResponseDto {
   salesByCashier: ZReadingCashierBreakdownDto[];
 }
 
+export class ZReadingMenuSamplePreviewDto {
+  @ApiProperty({
+    description: 'Identifies this response as a non-official menu sample',
+    enum: ['MENU_SAMPLE_PREVIEW'],
+    example: 'MENU_SAMPLE_PREVIEW',
+  })
+  reportType: 'MENU_SAMPLE_PREVIEW';
+
+  @ApiProperty({
+    description: 'Always false; this preview cannot be used for financial closing',
+    example: false,
+  })
+  isOfficial: false;
+
+  @ApiProperty({
+    description: 'Method used to select categories for this preview',
+    enum: ['RANDOM'],
+    example: 'RANDOM',
+  })
+  selectionMethod: 'RANDOM';
+
+  @ApiProperty({ description: 'Target percentage of menu orders included', example: 40 })
+  includedPercentage: number;
+
+  @ApiProperty({
+    description: 'Number of unreported completed orders available to sample from',
+    example: 20,
+  })
+  sourceOrderCount: number;
+
+  @ApiProperty({ description: 'Number of randomly selected menu orders', example: 8 })
+  includedOrderCount: number;
+
+  @ApiProperty({ description: 'Terminal/register name', example: 'POS-01' })
+  terminalName: string;
+
+  @ApiProperty({
+    description: 'Earliest selected-order transaction, if any (ISO 8601)',
+    nullable: true,
+  })
+  periodStart: string | null;
+
+  @ApiProperty({
+    description: 'Latest selected-order transaction, if any (ISO 8601)',
+    nullable: true,
+  })
+  periodEnd: string | null;
+
+  @ApiProperty({ description: 'Sample receipt generation timestamp (ISO 8601)' })
+  reportGeneratedAt: string;
+
+  @ApiProperty({ description: 'Grand cumulative total as of the previous Z-Reading close' })
+  beginningBalance: number;
+
+  @ApiProperty({
+    description: 'Sample ending balance (beginningBalance + selected-order sales at real prices)',
+  })
+  endingBalance: number;
+
+  @ApiProperty({
+    description: 'Payment-method sales from the selected menu orders only (real amounts)',
+    type: NameAmountDto,
+    isArray: true,
+  })
+  salesByPaymentMethod: NameAmountDto[];
+
+  @ApiProperty({ type: CategorySalesDto, isArray: true })
+  salesByCategory: CategorySalesDto[];
+
+  @ApiProperty({
+    description: 'Sales total for the selected menu orders only (real prices, not scaled)',
+    example: 7250.5,
+  })
+  totalMenuSales: number;
+
+  @ApiProperty({ description: 'Alias of totalMenuSales for receipt parity with Z-Reading' })
+  totalSales: number;
+
+  @ApiProperty({ description: 'Quantity sold in the selected menu orders only', example: 42 })
+  totalMenuQuantity: number;
+
+  @ApiProperty({ description: 'Total transactions among the selected menu orders' })
+  totalTransactions: number;
+
+  @ApiProperty({ description: 'Completed transactions among the selected menu orders' })
+  completedTransactions: number;
+
+  @ApiProperty({ description: 'Voided transactions among the selected menu orders' })
+  voidedTransactions: number;
+
+  @ApiProperty({ description: 'Refunded transactions among the selected menu orders' })
+  refundedTransactions: number;
+
+  @ApiProperty({
+    description: 'Discounts from the selected menu orders only (real amounts)',
+    type: NameAmountDto,
+    isArray: true,
+  })
+  discounts: NameAmountDto[];
+
+  @ApiProperty({ description: 'Total discounts from the selected menu orders' })
+  totalDiscounts: number;
+
+  @ApiProperty({ description: 'VAT-applicable sales from the selected menu orders' })
+  vatSales: number;
+
+  @ApiProperty({ description: 'VAT amount from the selected menu orders' })
+  vatAmount: number;
+
+  @ApiProperty({ description: 'VAT-exempt sales from the selected menu orders' })
+  vatExemptSales: number;
+
+  @ApiProperty({ description: 'Cash collected from the selected menu orders' })
+  cashCollected: number;
+
+  @ApiProperty({ description: 'Quantity sold from the selected menu orders' })
+  totalQuantitySold: number;
+
+  @ApiProperty({
+    description: 'Cashier breakdown from the selected menu orders only (real amounts)',
+    type: ZReadingCashierBreakdownDto,
+    isArray: true,
+  })
+  salesByCashier: ZReadingCashierBreakdownDto[];
+
+  @ApiProperty({
+    description: 'Explicit warning that this response is not an official Z-Reading',
+    example: 'Non-official random menu sample. Not valid for financial closing.',
+  })
+  note: string;
+}
+
 export class ZReadingHistoryItemDto {
   @ApiProperty({ description: 'Report id', example: '0198f2b1-7c3a-7c3a-8b1a-2f6e9c1d4a10' })
   id: string;

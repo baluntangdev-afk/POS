@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../entities/exportable_report.dart';
+import '../entities/product_variant_sales.dart';
 import '../entities/sales_data_item.dart';
 import '../entities/sales_report_type.dart';
 import '../repositories/reports_repository.dart';
@@ -35,15 +36,13 @@ class ReportExportService {
     _buildSummarySheet(excel, data, date);
     _buildHourlySheet(excel, data.hourlyBreakdown);
     _buildGroupedSheet(excel, 'By Product', 'Product', data.byProduct);
+    _buildVariantSheet(excel, data.byProductVariant);
     _buildGroupedSheet(excel, 'By Product Group', 'Product Group', data.byProductGroup);
     _buildGroupedSheet(excel, 'By Payment Method', 'Payment Method', data.byPayment);
     _buildGroupedSheet(excel, 'By Cashier', 'Cashier', data.byCashier);
 
     final dateStr = _formatDate(date);
-    final userProfile = Platform.environment['USERPROFILE'] ?? '';
-    final downloadsPath = '$userProfile\\Downloads';
-    final savePath = Directory(downloadsPath).existsSync() ? downloadsPath : '.';
-    final filePath = '$savePath\\sales_report_$dateStr.xlsx';
+    final filePath = _downloadsPath('sales_report_$dateStr.xlsx');
 
     final bytes = excel.encode();
     if (bytes == null) throw Exception('Failed to encode XLSX');
@@ -51,6 +50,38 @@ class ReportExportService {
 
     await _repository.markExported(date);
 
+    return filePath;
+  }
+
+  /// CSV of sales by product variant for an arbitrary date range (Ice / Hot / Cold, etc.).
+  Future<String> exportProductVariantCsv({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    final rows = await _repository.getSalesByProductVariants(
+      startDate: startDate,
+      endDate: endDate,
+    );
+
+    final money = NumberFormat('0.00');
+    final buffer = StringBuffer();
+    buffer.writeln('Product,Variant,Quantity,Total Sales,Share %');
+
+    final total = rows.fold<double>(0, (sum, row) => sum + row.totalSales);
+    for (final row in rows) {
+      final pct = total > 0 ? row.totalSales / total * 100 : 0.0;
+      buffer.writeln(
+        '${_csv(row.productName)},${_csv(row.variantName)},'
+        '${money.format(row.quantity)},${money.format(row.totalSales)},'
+        '${pct.toStringAsFixed(1)}%',
+      );
+    }
+
+    final startStr = _formatDate(startDate);
+    final endStr = _formatDate(endDate);
+    final suffix = startStr == endStr ? startStr : '${startStr}_to_$endStr';
+    final filePath = _downloadsPath('sales_by_variant_$suffix.csv');
+    await File(filePath).writeAsString(buffer.toString());
     return filePath;
   }
 
@@ -157,6 +188,34 @@ class ReportExportService {
     sheet.setColumnWidth(2, 10);
   }
 
+  void _buildVariantSheet(Excel excel, List<ProductVariantSales> items) {
+    final sheet = excel['By Product Variant'];
+    final money = NumberFormat('#,##0.00');
+    const headers = ['Product', 'Variant', 'Quantity', 'Total Sales', '% Share'];
+
+    sheet.appendRow(headers.map((h) => TextCellValue(h)).toList());
+    _styleHeaderRow(sheet, 0, headers.length);
+
+    final total = items.fold<double>(0.0, (sum, i) => sum + i.totalSales);
+
+    for (final item in items) {
+      final pct = total > 0 ? item.totalSales / total * 100 : 0.0;
+      sheet.appendRow([
+        TextCellValue(item.productName),
+        TextCellValue(item.variantName),
+        TextCellValue(money.format(item.quantity)),
+        TextCellValue('P${money.format(item.totalSales)}'),
+        TextCellValue('${pct.toStringAsFixed(1)}%'),
+      ]);
+    }
+
+    sheet.setColumnWidth(0, 28);
+    sheet.setColumnWidth(1, 16);
+    sheet.setColumnWidth(2, 12);
+    sheet.setColumnWidth(3, 16);
+    sheet.setColumnWidth(4, 10);
+  }
+
   void _styleHeaderRow(Sheet sheet, int rowIndex, int colCount) {
     for (int col = 0; col < colCount; col++) {
       sheet
@@ -167,6 +226,18 @@ class ReportExportService {
         fontColorHex: ExcelColor.white,
       );
     }
+  }
+
+  String _downloadsPath(String fileName) {
+    final userProfile = Platform.environment['USERPROFILE'] ?? '';
+    final downloadsPath = '$userProfile\\Downloads';
+    final savePath = Directory(downloadsPath).existsSync() ? downloadsPath : '.';
+    return '$savePath\\$fileName';
+  }
+
+  String _csv(String value) {
+    final escaped = value.replaceAll('"', '""');
+    return '"$escaped"';
   }
 
   String _formatDate(DateTime date) =>

@@ -154,9 +154,21 @@ class SalesReportNotifier extends Notifier<SalesReportState> {
       final endDate = _getHealthPageEndDate();
       final result = <SalesDataItem>[];
 
-      final futures = await Future.wait([
+      final futures = await Future.wait<IList<SalesDataItem>>([
         repository.getSalesByProductGroups(startDate: startDate, endDate: endDate),
         repository.getSalesByProducts(startDate: startDate, endDate: endDate),
+        repository.getSalesByProductVariants(startDate: startDate, endDate: endDate).then(
+          (rows) => rows
+              .map(
+                (e) => SalesDataItem(
+                  id: e.id,
+                  name: e.name,
+                  totalSales: e.totalSales,
+                  type: SalesDataItemType.productVariant,
+                ),
+              )
+              .toIList(),
+        ),
         repository.getSalesByUser(startDate: startDate, endDate: endDate),
         repository.getSalesByPayment(startDate: startDate, endDate: endDate),
       ]);
@@ -248,5 +260,18 @@ class SalesReportNotifier extends Notifier<SalesReportState> {
       healthPagePeriod: newPeriod,
     );
     loadGroupedSalesData();
+  }
+
+  /// Date range for downloads: Sales Health filter when that tab is active.
+  DateTime exportStartDate() {
+    return state.selectedTab == ReportTab.salesHealth
+        ? _getHealthPageStartDate()
+        : _getStartDate();
+  }
+
+  DateTime exportEndDate() {
+    return state.selectedTab == ReportTab.salesHealth
+        ? _getHealthPageEndDate()
+        : _getEndDate();
   }
 }

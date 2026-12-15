@@ -27,9 +27,7 @@ CashierDailyReport _report() => CashierDailyReport(
     ProductSalesLine(quantity: 1, productName: 'Add on: Pearl', amount: 15),
     ProductSalesLine(quantity: 2, productName: 'Bottled Water', amount: 98),
   ],
-  cashLedger: [
-    CashLedgerEntry(time: DateTime(2026, 7, 10, 14, 32), reference: null, amount: 405),
-  ],
+  cashLedger: [CashLedgerEntry(time: DateTime(2026, 7, 10, 14, 32), reference: null, amount: 405)],
 );
 
 class _FakeCashierReportRepository implements CashierReportRepository {
@@ -78,6 +76,10 @@ class _FakeCashierReportRepository implements CashierReportRepository {
 
   @override
   Future<ZReading> getZReading() async => throw UnimplementedError();
+
+  @override
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview() async =>
+      throw UnimplementedError();
 
   @override
   Future<ZReading> closeZReading({required String authorizerId, required String pin}) async =>
@@ -129,6 +131,10 @@ class _ThrowingCashierReportRepository implements CashierReportRepository {
 
   @override
   Future<ZReading> getZReading() async => throw UnimplementedError();
+
+  @override
+  Future<ZReadingMenuSamplePreview> getZReadingMenuSamplePreview() async =>
+      throw UnimplementedError();
 
   @override
   Future<ZReading> closeZReading({required String authorizerId, required String pin}) async =>

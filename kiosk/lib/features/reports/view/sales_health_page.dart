@@ -153,6 +153,15 @@ class _SalesHealthPageState extends ConsumerState<SalesHealthPage> {
                     ),
                   ),
                   _SalesDonutChart(
+                    title: 'Sales by Product Variant',
+                    data: groupedData[SalesDataItemType.productVariant]?.toList() ?? [],
+                    dateRange: _getDateRangeText(
+                      selectedDateFilter,
+                      customStartDate,
+                      customEndDate,
+                    ),
+                  ),
+                  _SalesDonutChart(
                     title: 'Sales by Cashier',
                     data: groupedData[SalesDataItemType.user]?.toList() ?? [],
                     dateRange: _getDateRangeText(

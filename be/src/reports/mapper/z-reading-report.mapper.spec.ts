@@ -91,6 +91,51 @@ describe('ZReadingReportMapper', () => {
     ]);
   });
 
+  it('wraps a sampled-order report without changing amounts', () => {
+    const dto = ZReadingReportMapper.toDto(
+      makeRaw({
+        categoryRows: [
+          { name: 'Beverages', amount: '120.25', quantity: '4' },
+          { name: 'Food', amount: '80.25', quantity: '3' },
+        ],
+      }),
+    );
+
+    const preview = ZReadingReportMapper.toMenuSamplePreviewFromOrders(dto, 10, 4);
+
+    expect(preview.reportType).toBe('MENU_SAMPLE_PREVIEW');
+    expect(preview.isOfficial).toBe(false);
+    expect(preview.includedPercentage).toBe(40);
+    expect(preview.sourceOrderCount).toBe(10);
+    expect(preview.includedOrderCount).toBe(4);
+    expect(preview.totalSales).toBe(dto.totalSales);
+    expect(preview.totalMenuSales).toBe(dto.totalSales);
+    expect(preview.salesByPaymentMethod).toEqual(dto.salesByPaymentMethod);
+    expect(preview.salesByCategory).toEqual(dto.salesByCategory);
+    expect(preview.vatAmount).toBe(dto.vatAmount);
+    expect(preview.endingBalance).toBe(dto.endingBalance);
+  });
+
+  it('returns an empty non-official preview when there are no sampled orders', () => {
+    const dto = ZReadingReportMapper.toDto(
+      makeRaw({
+        categoryRows: [],
+        salesTotals: undefined,
+        quantity: undefined,
+        paymentRows: [],
+      }),
+    );
+
+    const preview = ZReadingReportMapper.toMenuSamplePreviewFromOrders(dto, 0, 0);
+
+    expect(preview.salesByCategory).toEqual([]);
+    expect(preview.sourceOrderCount).toBe(0);
+    expect(preview.includedOrderCount).toBe(0);
+    expect(preview.totalMenuSales).toBe(0);
+    expect(preview.totalMenuQuantity).toBe(0);
+    expect(preview.totalSales).toBe(0);
+  });
+
   it('maps and sorts the per-cashier breakdown by sales total descending', () => {
     const dto = ZReadingReportMapper.toDto(makeRaw());
 

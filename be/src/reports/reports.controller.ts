@@ -9,6 +9,7 @@ import { DailySalesReportService } from './services/daily-sales-report.service';
 import { MonthlySalesReportService } from './services/monthly-sales-report.service';
 import { ProductGroupSalesReportService } from './services/product-group-sales-report.service';
 import { ProductSalesReportService } from './services/product-sales-report.service';
+import { ProductVariantSalesReportService } from './services/product-variant-sales-report.service';
 import { UserSalesReportService } from './services/user-sales-report.service';
 import { PaymentSalesReportService } from './services/payment-sales-report.service';
 import { ExportableReportService } from './services/exportable-report.service';
@@ -25,6 +26,7 @@ import { MonthlySalesDataItemDto } from './dto/monthly-sales-response.dto';
 import { SalesReportQueryDto } from './dto/sales-report-query.dto';
 import { ProductGroupSalesDataItemDto } from './dto/product-group-sales-response.dto';
 import { ProductSalesDataItemDto } from './dto/product-sales-response.dto';
+import { ProductVariantSalesDataItemDto } from './dto/product-variant-sales-response.dto';
 import { UserSalesDataItemDto } from './dto/user-sales-response.dto';
 import { PaymentMethodSalesDataItemDto } from './dto/payment-sales-response.dto';
 import { User } from '../users/entities/user.entity';
@@ -38,7 +40,11 @@ import {
 } from './dto/cashier-daily-report-response.dto';
 import { CashierXReadingHistoryItemDto } from './dto/cashier-x-reading-response.dto';
 import { ZReadingReportService } from './services/z-reading-report.service';
-import { ZReadingHistoryItemDto, ZReadingResponseDto } from './dto/z-reading-response.dto';
+import {
+  ZReadingHistoryItemDto,
+  ZReadingMenuSamplePreviewDto,
+  ZReadingResponseDto,
+} from './dto/z-reading-response.dto';
 import { CloseZReadingDto } from './dto/close-z-reading.dto';
 
 @ApiTags('Reports')
@@ -51,6 +57,7 @@ export class ReportsController {
     private readonly monthlySalesReportService: MonthlySalesReportService,
     private readonly productGroupSalesReportService: ProductGroupSalesReportService,
     private readonly productSalesReportService: ProductSalesReportService,
+    private readonly productVariantSalesReportService: ProductVariantSalesReportService,
     private readonly userSalesReportService: UserSalesReportService,
     private readonly paymentSalesReportService: PaymentSalesReportService,
     private readonly exportableReportService: ExportableReportService,
@@ -124,6 +131,19 @@ export class ReportsController {
   })
   getProductSales(@Query() query: SalesReportQueryDto): Promise<ProductSalesDataItemDto[]> {
     return this.productSalesReportService.getReport(query);
+  }
+
+  @Get('product-variant')
+  @ApiOperation({ summary: 'Get product variant sales report' })
+  @ApiOkResponse({
+    description: 'Sales per product variant (Ice / Hot / Cold, etc.).',
+    type: ProductVariantSalesDataItemDto,
+    isArray: true,
+  })
+  getProductVariantSales(
+    @Query() query: SalesReportQueryDto,
+  ): Promise<ProductVariantSalesDataItemDto[]> {
+    return this.productVariantSalesReportService.getReport(query);
   }
 
   @Get('user')
@@ -253,6 +273,21 @@ export class ReportsController {
   @ApiOkResponse({ description: 'Z-Reading snapshot.', type: ZReadingResponseDto })
   getZReading(@CurrentUser() causer: User): Promise<ZReadingResponseDto> {
     return this.zReadingReportService.getReport(causer);
+  }
+
+  @Get('z-reading/menu-sample-preview')
+  @ApiOperation({
+    summary: 'Generate a non-official random preview containing 40% of menu categories',
+    description:
+      'This preview does not close the Z-Reading window, increment the Z-counter, persist a ' +
+      'snapshot, or update transaction statuses.',
+  })
+  @ApiOkResponse({
+    description: 'Non-official menu sample preview.',
+    type: ZReadingMenuSamplePreviewDto,
+  })
+  getZReadingMenuSamplePreview(@CurrentUser() causer: User): Promise<ZReadingMenuSamplePreviewDto> {
+    return this.zReadingReportService.getRandomMenuSamplePreview(causer);
   }
 
   @Post('z-reading/close')

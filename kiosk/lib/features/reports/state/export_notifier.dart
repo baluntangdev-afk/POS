@@ -49,4 +49,23 @@ class ExportNotifier extends Notifier<ExportState> {
       return false;
     }
   }
+
+  Future<bool> exportProductVariantCsv({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    state = const ExportState(isExporting: true);
+    try {
+      final service = ref.read(reportExportServiceProvider);
+      final path = await service.exportProductVariantCsv(
+        startDate: startDate,
+        endDate: endDate,
+      );
+      state = ExportState(lastExportPath: path);
+      return true;
+    } catch (e) {
+      state = ExportState(exportError: e.toString());
+      return false;
+    }
+  }
 }

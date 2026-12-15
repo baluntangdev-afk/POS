@@ -9,6 +9,7 @@ import '../schemas/cashier_daily_report_dto.dart';
 import '../schemas/cashier_x_reading_dto.dart';
 import '../schemas/exportable_report_dto.dart';
 import '../schemas/paginated_response_dto.dart';
+import '../schemas/product_variant_sales_dto.dart';
 import '../schemas/sales_data_item_dto.dart';
 import '../schemas/sales_report_type_dto.dart';
 import '../schemas/sales_summary_dto.dart';
@@ -82,6 +83,21 @@ class ReportsApi {
     return dataList.map((item) => SalesDataItemDto.fromJson(jsonEncode(item))).toList();
   }
 
+  Future<List<ProductVariantSalesDto>> getSalesByProductVariants({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final response = await _httpClient.get<dynamic>(
+      '/api/v1/reports/product-variant',
+      queryParameters: {
+        'startDate': startDate?.toIso8601String() ?? DateTime.now().toIso8601String(),
+        'endDate': endDate?.toIso8601String() ?? DateTime.now().toIso8601String(),
+      },
+    );
+    final dataList = response.data as List<dynamic>;
+    return dataList.map((item) => ProductVariantSalesDto.fromJson(jsonEncode(item))).toList();
+  }
+
   Future<List<SalesDataItemDto>> getSalesByUser({DateTime? startDate, DateTime? endDate}) async {
     final response = await _httpClient.get<dynamic>(
       '/api/v1/reports/user',
@@ -107,7 +123,8 @@ class ReportsApi {
   }
 
   Future<ExportableReportDto> getExportable({required DateTime date}) async {
-    final dateStr = '${date.year.toString().padLeft(4, '0')}'
+    final dateStr =
+        '${date.year.toString().padLeft(4, '0')}'
         '-${date.month.toString().padLeft(2, '0')}'
         '-${date.day.toString().padLeft(2, '0')}';
     final response = await _httpClient.get<dynamic>(
@@ -118,13 +135,11 @@ class ReportsApi {
   }
 
   Future<void> markExported({required DateTime date}) async {
-    final dateStr = '${date.year.toString().padLeft(4, '0')}'
+    final dateStr =
+        '${date.year.toString().padLeft(4, '0')}'
         '-${date.month.toString().padLeft(2, '0')}'
         '-${date.day.toString().padLeft(2, '0')}';
-    await _httpClient.patch<dynamic>(
-      '/api/v1/reports/mark-exported',
-      data: {'date': dateStr},
-    );
+    await _httpClient.patch<dynamic>('/api/v1/reports/mark-exported', data: {'date': dateStr});
   }
 
   Future<CashierXReadingDto> getCashierXReading() async {
@@ -192,6 +207,13 @@ class ReportsApi {
   Future<ZReadingDto> getZReading() async {
     final response = await _httpClient.get<dynamic>('/api/v1/reports/z-reading');
     return ZReadingDto.fromJson(jsonEncode(response.data));
+  }
+
+  Future<ZReadingMenuSamplePreviewDto> getZReadingMenuSamplePreview() async {
+    final response = await _httpClient.get<dynamic>(
+      '/api/v1/reports/z-reading/menu-sample-preview',
+    );
+    return ZReadingMenuSamplePreviewDto.fromJson(jsonEncode(response.data));
   }
 
   Future<ZReadingDto> closeZReading({required String authorizerId, required String pin}) async {

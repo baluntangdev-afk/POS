@@ -12,7 +12,11 @@ import { SalesOrderStatus } from '../../sales-orders/sales-orders.enum';
 import { ZReading } from '../entities/z-reading.entity';
 import { VAT_EXEMPT_DISCOUNT_NAME_PATTERNS } from '../../sales-orders/services/sales-order-calculation.service';
 import { STATUS_FILTER } from '../reports.constants';
-import { ZReadingHistoryItemDto, ZReadingResponseDto } from '../dto/z-reading-response.dto';
+import {
+  ZReadingHistoryItemDto,
+  ZReadingMenuSamplePreviewDto,
+  ZReadingResponseDto,
+} from '../dto/z-reading-response.dto';
 import { ZReadingReportMapper, ZReadingRawInputs } from '../mapper/z-reading-report.mapper';
 import { BaseReportService } from './base-report.service';
 import type { PaginatedQueryParams, PaginatedResult } from '../../utils/pagination/interfaces';
@@ -52,6 +56,22 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
     // to satisfy BaseReportService's signature.
     void causer;
     return this.computeReport(new Date(), this.salesOrderRepository.manager);
+  }
+
+  async getRandomMenuSamplePreview(causer: User): Promise<ZReadingMenuSamplePreviewDto> {
+    void causer;
+
+    const requestTime = new Date();
+    const manager = this.salesOrderRepository.manager;
+    const orderIds = await this.getUnreportedCompletedOrderIds(requestTime, manager);
+    const sampledOrderIds = pickRandomSample(orderIds, 0.4);
+    const report = await this.computeReport(requestTime, manager, sampledOrderIds);
+
+    return ZReadingReportMapper.toMenuSamplePreviewFromOrders(
+      report,
+      orderIds.length,
+      sampledOrderIds.length,
+    );
   }
 
   /**
@@ -112,7 +132,11 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
 
     this.eventEmitter.emit(
       ReportEvents.REPORT_CLOSED,
-      new ReportClosedEvent('z_reading', String(result.id), result as unknown as Record<string, unknown>),
+      new ReportClosedEvent(
+        'z_reading',
+        String(result.id),
+        result as unknown as Record<string, unknown>,
+      ),
     );
     return result;
   }
@@ -142,6 +166,7 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
   private async computeReport(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<ZReadingResponseDto> {
     const [
       latestOrder,
@@ -157,22 +182,17 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       cashierBreakdownRows,
       beginningBalance,
     ] = await Promise.all([
-      manager
-        .createQueryBuilder(SalesOrder, 'so')
-        .leftJoinAndSelect('so.createdBy', 'createdBy')
-        .leftJoinAndSelect('createdBy.posTerminal', 'posTerminal')
-        .orderBy('so.created_at', 'DESC')
-        .getOne(),
-      this.getPaymentBreakdown(requestTime, manager),
-      this.getSalesByCategory(requestTime, manager),
-      this.getDiscountBreakdown(requestTime, manager),
-      this.getSalesTotals(requestTime, manager),
-      this.getVoidedCount(requestTime, manager),
-      this.getRefundedCount(requestTime, manager),
-      this.getTax(requestTime, manager),
-      this.getVatExemptSales(requestTime, manager),
-      this.getQuantitySold(requestTime, manager),
-      this.getSalesByCashier(requestTime, manager),
+      this.getLatestOrder(manager, orderIds),
+      this.getPaymentBreakdown(requestTime, manager, orderIds),
+      this.getSalesByCategory(requestTime, manager, orderIds),
+      this.getDiscountBreakdown(requestTime, manager, orderIds),
+      this.getSalesTotals(requestTime, manager, orderIds),
+      this.getVoidedCount(requestTime, manager, orderIds),
+      this.getRefundedCount(requestTime, manager, orderIds),
+      this.getTax(requestTime, manager, orderIds),
+      this.getVatExemptSales(requestTime, manager, orderIds),
+      this.getQuantitySold(requestTime, manager, orderIds),
+      this.getSalesByCashier(requestTime, manager, orderIds),
       this.getPreviousEndingBalance(manager),
     ]);
 
@@ -198,6 +218,33 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
     return ZReadingReportMapper.toDto(raw);
   }
 
+  private async getUnreportedCompletedOrderIds(
+    requestTime: Date,
+    manager: EntityManager,
+  ): Promise<string[]> {
+    const rows = await manager
+      .createQueryBuilder(SalesOrder, 'so')
+      .select('so.id', 'id')
+      .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
+      .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
+      .andWhere('so.so_date <= :requestTime', { requestTime })
+      .getRawMany<{ id: string }>();
+    return rows.map((row) => row.id);
+  }
+
+  private getLatestOrder(
+    manager: EntityManager,
+    orderIds?: string[],
+  ): Promise<SalesOrder | null> {
+    const qb = manager
+      .createQueryBuilder(SalesOrder, 'so')
+      .leftJoinAndSelect('so.createdBy', 'createdBy')
+      .leftJoinAndSelect('createdBy.posTerminal', 'posTerminal')
+      .orderBy('so.created_at', 'DESC');
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getOne();
+  }
+
   private async getPreviousEndingBalance(manager: EntityManager): Promise<number> {
     const latest = await manager
       .getRepository(ZReading)
@@ -210,8 +257,9 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
   private getPaymentBreakdown(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<NameAmountRawRow[]> {
-    return manager
+    const qb = manager
       .createQueryBuilder(Payment, 'p')
       .innerJoin('p.salesOrder', 'so')
       .select(`COALESCE(p.payment_method_name, p.payment_method::text)`, 'name')
@@ -222,15 +270,17 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
       .andWhere('so.so_date <= :requestTime', { requestTime })
-      .groupBy(`COALESCE(p.payment_method_name, p.payment_method::text)`)
-      .getRawMany<NameAmountRawRow>();
+      .groupBy(`COALESCE(p.payment_method_name, p.payment_method::text)`);
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawMany<NameAmountRawRow>();
   }
 
   private getSalesByCategory(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<CategorySalesRawRow[]> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrderItem, 'soi')
       .innerJoin('soi.salesOrder', 'so')
       .leftJoin('soi.productVariant', 'pv')
@@ -242,15 +292,17 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
       .andWhere('so.so_date <= :requestTime', { requestTime })
-      .groupBy(`COALESCE(pg.name, 'Uncategorized')`)
-      .getRawMany<CategorySalesRawRow>();
+      .groupBy(`COALESCE(pg.name, 'Uncategorized')`);
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawMany<CategorySalesRawRow>();
   }
 
   private getDiscountBreakdown(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<NameAmountRawRow[]> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrderDiscount, 'sod')
       .innerJoin('sod.discount', 'd')
       .innerJoin('sod.salesOrder', 'so')
@@ -259,15 +311,17 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
       .andWhere('so.so_date <= :requestTime', { requestTime })
-      .groupBy('d.name')
-      .getRawMany<NameAmountRawRow>();
+      .groupBy('d.name');
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawMany<NameAmountRawRow>();
   }
 
   private getSalesTotals(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<CashierSalesTotalsRawRow | undefined> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrder, 'so')
       .select(
         `SUM(so.final_total_amount - COALESCE((SELECT SUM(r.total_refund_amount) FROM refunds r WHERE r.original_sales_order_id = so.id), 0))`,
@@ -279,38 +333,47 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .addSelect('MAX(so.so_date)', 'periodEnd')
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
-      .andWhere('so.so_date <= :requestTime', { requestTime })
-      .getRawOne<CashierSalesTotalsRawRow>();
+      .andWhere('so.so_date <= :requestTime', { requestTime });
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawOne<CashierSalesTotalsRawRow>();
   }
 
   private getVoidedCount(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<CashierVoidedRawRow | undefined> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrder, 'so')
       .select('COUNT(so.id)', 'voidedTransactions')
       .where('so.status = :voidedStatus', { voidedStatus: SalesOrderStatus.CANCELLED })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
-      .andWhere('so.so_date <= :requestTime', { requestTime })
-      .getRawOne<CashierVoidedRawRow>();
+      .andWhere('so.so_date <= :requestTime', { requestTime });
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawOne<CashierVoidedRawRow>();
   }
 
   private getRefundedCount(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<CashierRefundedRawRow | undefined> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrder, 'so')
       .select('COUNT(so.id)', 'refundedTransactions')
       .where('so.done_z_reading = :doneZReading', { doneZReading: false })
       .andWhere('so.so_date <= :requestTime', { requestTime })
-      .andWhere('EXISTS (SELECT 1 FROM refunds r WHERE r.original_sales_order_id = so.id)')
-      .getRawOne<CashierRefundedRawRow>();
+      .andWhere('EXISTS (SELECT 1 FROM refunds r WHERE r.original_sales_order_id = so.id)');
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawOne<CashierRefundedRawRow>();
   }
 
-  private getTax(requestTime: Date, manager: EntityManager): Promise<CashierTaxRawRow | undefined> {
-    return manager
+  private getTax(
+    requestTime: Date,
+    manager: EntityManager,
+    orderIds?: string[],
+  ): Promise<CashierTaxRawRow | undefined> {
+    const qb = manager
       .createQueryBuilder(SalesOrderItem, 'soi')
       .innerJoin('soi.salesOrder', 'so')
       .select('SUM(soi.vat_exclusive_amount)', 'vatSales')
@@ -321,15 +384,17 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .andWhere(
         `NOT EXISTS (SELECT 1 FROM so_discounts sod INNER JOIN discounts d ON d.id = sod.discount_id WHERE sod.sales_order_id = so.id AND d.name = :vatExemptName)`,
         { vatExemptName: VAT_EXEMPT_DISCOUNT_NAME_PATTERNS },
-      )
-      .getRawOne<CashierTaxRawRow>();
+      );
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawOne<CashierTaxRawRow>();
   }
 
   private getVatExemptSales(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<CashierVatExemptRawRow | undefined> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrder, 'so')
       .select('SUM(so.final_total_amount)', 'vatExemptSales')
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
@@ -338,29 +403,33 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .andWhere(
         `EXISTS (SELECT 1 FROM so_discounts sod INNER JOIN discounts d ON d.id = sod.discount_id WHERE sod.sales_order_id = so.id AND d.name = :vatExemptName)`,
         { vatExemptName: VAT_EXEMPT_DISCOUNT_NAME_PATTERNS },
-      )
-      .getRawOne<CashierVatExemptRawRow>();
+      );
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawOne<CashierVatExemptRawRow>();
   }
 
   private getQuantitySold(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<CashierQuantityRawRow | undefined> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrderItem, 'soi')
       .innerJoin('soi.salesOrder', 'so')
       .select('SUM(soi.qty)', 'totalQuantitySold')
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
-      .andWhere('so.so_date <= :requestTime', { requestTime })
-      .getRawOne<CashierQuantityRawRow>();
+      .andWhere('so.so_date <= :requestTime', { requestTime });
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawOne<CashierQuantityRawRow>();
   }
 
   private getSalesByCashier(
     requestTime: Date,
     manager: EntityManager,
+    orderIds?: string[],
   ): Promise<ZReadingCashierBreakdownRawRow[]> {
-    return manager
+    const qb = manager
       .createQueryBuilder(SalesOrder, 'so')
       .innerJoin('so.createdBy', 'u')
       .select('u.id', 'cashierId')
@@ -375,9 +444,33 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .andWhere('so.so_date <= :requestTime', { requestTime })
       .groupBy('u.id')
       .addGroupBy('u.first_name')
-      .addGroupBy('u.last_name')
-      .getRawMany<ZReadingCashierBreakdownRawRow>();
+      .addGroupBy('u.last_name');
+    applyOrderIdFilter(qb, orderIds);
+    return qb.getRawMany<ZReadingCashierBreakdownRawRow>();
   }
+}
+
+function applyOrderIdFilter(
+  qb: { andWhere: (clause: string, params?: Record<string, unknown>) => unknown },
+  orderIds?: string[],
+): void {
+  if (orderIds == null) return;
+  if (orderIds.length === 0) {
+    qb.andWhere('1 = 0');
+    return;
+  }
+  qb.andWhere('so.id IN (:...orderIds)', { orderIds });
+}
+
+/** Fisher-Yates sample of ceil(n * ratio) ids, keeping real order amounts untouched. */
+function pickRandomSample(ids: string[], ratio: number): string[] {
+  const pool = [...ids];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const sampleSize = Math.ceil(pool.length * ratio);
+  return pool.slice(0, sampleSize);
 }
 
 function toHistoryItemDto(report: ZReading): ZReadingHistoryItemDto {

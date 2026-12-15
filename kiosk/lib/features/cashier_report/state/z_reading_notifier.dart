@@ -9,6 +9,7 @@ import '../../../services/printer/win32_printer.dart';
 import '../entities/z_reading.dart';
 import '../repositories/cashier_report_repository.dart';
 import '../use_cases/encode_esc_pos_z_reading.dart';
+import '../use_cases/encode_esc_pos_z_reading_menu_sample.dart';
 
 final zReadingNotifierProvider =
     NotifierProvider.autoDispose<ZReadingNotifier, AsyncValue<ZReading?>>(
@@ -18,6 +19,8 @@ final zReadingNotifierProvider =
 
 class ZReadingNotifier extends Notifier<AsyncValue<ZReading?>> {
   static final printAction = Mutation<void>();
+  static final samplePreviewAction = Mutation<ZReadingMenuSamplePreview>();
+  static final printSampleAction = Mutation<void>();
 
   @override
   AsyncValue<ZReading?> build() => const AsyncValue.data(null);
@@ -44,13 +47,31 @@ class ZReadingNotifier extends Notifier<AsyncValue<ZReading?>> {
     final closed = await repository.closeZReading(authorizerId: authorizerId, pin: pin);
     state = AsyncValue.data(closed);
     await printReport(closed);
+    // Refresh the live window so actions disable when nothing remains unreported.
+    await load();
   }
 
   /// Re-prints an already-closed report (from history) without touching the backend.
   Future<void> reprint(ZReading report) => printReport(report);
 
+  Future<ZReadingMenuSamplePreview> generateMenuSamplePreview() {
+    return ref.read(cashierReportRepositoryProvider).getZReadingMenuSamplePreview();
+  }
+
+  /// Prints the non-official 40% menu sample slip without closing the Z-Reading.
+  Future<void> printMenuSamplePreview(ZReadingMenuSamplePreview preview) async {
+    _ensureWindowsPrinterAvailable();
+
+    final terminal = await ref.read(posTerminalsApiProvider).getMyTerminal();
+    final encode = ref.read(encodeEscPosZReadingMenuSampleProvider);
+    final data = await encode(preview: preview, terminal: terminal);
+
+    final printerTransport = ref.read(win32PrinterTransportProvider);
+    await printerTransport.sendData(data);
+  }
+
   Future<void> printReport(ZReading report) async {
-    if (kIsWeb || !Platform.isWindows) return;
+    _ensureWindowsPrinterAvailable();
 
     final terminal = await ref.read(posTerminalsApiProvider).getMyTerminal();
     final encode = ref.read(encodeEscPosZReadingProvider);
@@ -58,5 +79,11 @@ class ZReadingNotifier extends Notifier<AsyncValue<ZReading?>> {
 
     final printerTransport = ref.read(win32PrinterTransportProvider);
     await printerTransport.sendData(data);
+  }
+
+  void _ensureWindowsPrinterAvailable() {
+    if (kIsWeb || !Platform.isWindows) {
+      throw StateError('Receipt printing is only available on the Windows kiosk.');
+    }
   }
 }

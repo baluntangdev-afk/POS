@@ -6,6 +6,7 @@ import { DailySalesReportService } from './services/daily-sales-report.service';
 import { MonthlySalesReportService } from './services/monthly-sales-report.service';
 import { ProductGroupSalesReportService } from './services/product-group-sales-report.service';
 import { ProductSalesReportService } from './services/product-sales-report.service';
+import { ProductVariantSalesReportService } from './services/product-variant-sales-report.service';
 import { UserSalesReportService } from './services/user-sales-report.service';
 import { PaymentSalesReportService } from './services/payment-sales-report.service';
 import { ExportableReportService } from './services/exportable-report.service';
@@ -45,6 +46,7 @@ import { UsersModule } from '../users/users.module';
     MonthlySalesReportService,
     ProductGroupSalesReportService,
     ProductSalesReportService,
+    ProductVariantSalesReportService,
     UserSalesReportService,
     PaymentSalesReportService,
     ExportableReportService,

@@ -21,6 +21,7 @@ import '../entities/payment.dart';
 import '../state/ordering_notifier.dart';
 import 'cash_payment_dialog.dart';
 import 'reference_payment_dialog.dart';
+import 'split_payment_dialog.dart';
 
 class PaymentScreen extends ConsumerWidget {
   const PaymentScreen({super.key});
@@ -68,33 +69,29 @@ class PaymentScreen extends ConsumerWidget {
           if (didPop) return;
           final confirmed = await showDialog<bool>(
             context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Cancel Payment?'),
-              content: const Text(
-                'Going back will cancel the current payment selection.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Stay'),
+            builder:
+                (ctx) => AlertDialog(
+                  title: const Text('Cancel Payment?'),
+                  content: const Text('Going back will cancel the current payment selection.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      child: const Text('Stay'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      style: FilledButton.styleFrom(backgroundColor: ColorSet.danger),
+                      child: const Text('Cancel Payment'),
+                    ),
+                  ],
                 ),
-                FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  style: FilledButton.styleFrom(backgroundColor: ColorSet.danger),
-                  child: const Text('Cancel Payment'),
-                ),
-              ],
-            ),
           );
           if ((confirmed ?? false) && context.mounted) {
             ref.read(orderingProvider.notifier).clearPayment();
             Navigator.of(context).pop();
           }
         },
-        child: AndroidScaffold(
-          backgroundColor: ColorSet.background,
-          body: SafeArea(child: body),
-        ),
+        child: AndroidScaffold(backgroundColor: ColorSet.background, body: SafeArea(child: body)),
       );
     }
 
@@ -119,9 +116,7 @@ class _PaymentHeader extends ConsumerWidget {
         border: Border(bottom: BorderSide(color: POSColors.borderDefault)),
         boxShadow: POSShadow.headerBottom,
       ),
-      padding: EdgeInsets.symmetric(
-        horizontal: r.value<double>(kiosk: 24, tablet: 16, phone: 12),
-      ),
+      padding: EdgeInsets.symmetric(horizontal: r.value<double>(kiosk: 24, tablet: 16, phone: 12)),
       child: Row(
         children: [
           SizedBox(
@@ -147,9 +142,7 @@ class _PaymentHeader extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(
                   horizontal: r.value<double>(kiosk: 16, tablet: 12, phone: 10),
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(POSRadius.md),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(POSRadius.md)),
               ),
             ),
           ),
@@ -194,9 +187,7 @@ class _OrderTotalCard extends ConsumerWidget {
           // Accent top stripe
           Container(
             height: 4,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: ColorSet.gradientBg),
-            ),
+            decoration: const BoxDecoration(gradient: LinearGradient(colors: ColorSet.gradientBg)),
           ),
           Padding(
             padding: EdgeInsets.symmetric(
@@ -253,8 +244,7 @@ class _PaymentSummaryRows extends ConsumerWidget {
           if (sale.vatExemptSales > Decimal.zero)
             (label: 'VAT-Exempt Sales', amount: sale.vatExemptSales),
           (label: 'VAT', amount: sale.vatAmount),
-          if (sale.discountAmount > Decimal.zero)
-            (label: 'Discount', amount: -sale.discountAmount),
+          if (sale.discountAmount > Decimal.zero) (label: 'Discount', amount: -sale.discountAmount),
         ];
       }),
     );
@@ -272,32 +262,33 @@ class _PaymentSummaryRows extends ConsumerWidget {
         border: Border.all(color: POSColors.borderDefault),
       ),
       child: Column(
-        children: computations.map((c) {
-          final (:label, :amount) = c;
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: r.value<double>(kiosk: 14, tablet: 13, phone: 12),
-                    color: POSColors.textSecondary,
-                  ),
+        children:
+            computations.map((c) {
+              final (:label, :amount) = c;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: r.value<double>(kiosk: 14, tablet: 13, phone: 12),
+                        color: POSColors.textSecondary,
+                      ),
+                    ),
+                    Text(
+                      amount.pesoFormatted,
+                      style: TextStyle(
+                        fontSize: r.value<double>(kiosk: 14, tablet: 13, phone: 12),
+                        color: POSColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  amount.pesoFormatted,
-                  style: TextStyle(
-                    fontSize: r.value<double>(kiosk: 14, tablet: 13, phone: 12),
-                    color: POSColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
+              );
+            }).toList(),
       ),
     );
   }
@@ -327,22 +318,24 @@ class _PaymentMethodGrid extends ConsumerWidget {
         ),
         SizedBox(height: r.value<double>(kiosk: 14, tablet: 12, phone: 10)),
         terminalAsync.when(
-          loading: () => SizedBox(
-            height: r.value<double>(kiosk: 160, tablet: 140, phone: 120),
-            child: const Center(child: CircularProgressIndicator()),
-          ),
-          error: (_, _) => SizedBox(
-            height: r.value<double>(kiosk: 100, tablet: 90, phone: 80),
-            child: Center(
-              child: Text(
-                'Unable to load payment methods.',
-                style: TextStyle(
-                  fontSize: r.value<double>(kiosk: 14, tablet: 13, phone: 12),
-                  color: POSColors.textSecondary,
+          loading:
+              () => SizedBox(
+                height: r.value<double>(kiosk: 160, tablet: 140, phone: 120),
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+          error:
+              (_, _) => SizedBox(
+                height: r.value<double>(kiosk: 100, tablet: 90, phone: 80),
+                child: Center(
+                  child: Text(
+                    'Unable to load payment methods.',
+                    style: TextStyle(
+                      fontSize: r.value<double>(kiosk: 14, tablet: 13, phone: 12),
+                      color: POSColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
           data: (terminal) {
             final methods = terminal.paymentMethods;
             if (methods.isEmpty) {
@@ -364,10 +357,11 @@ class _PaymentMethodGrid extends ConsumerWidget {
               children: [
                 for (int i = 0; i < methods.length; i++) ...[
                   if (i > 0) SizedBox(height: spacing),
-                  _PaymentMethodCard(
-                    entry: methods[i],
-                    payment: payment,
-                  ),
+                  _PaymentMethodCard(entry: methods[i], payment: payment),
+                ],
+                if (methods.length > 1) ...[
+                  SizedBox(height: spacing),
+                  _SplitPaymentCard(methods: methods, payment: payment),
                 ],
               ],
             );
@@ -379,10 +373,7 @@ class _PaymentMethodGrid extends ConsumerWidget {
 }
 
 class _PaymentMethodCard extends HookConsumerWidget {
-  const _PaymentMethodCard({
-    required this.entry,
-    required this.payment,
-  });
+  const _PaymentMethodCard({required this.entry, required this.payment});
 
   final PaymentMethodEntryDto entry;
   final Payment? payment;
@@ -414,9 +405,13 @@ class _PaymentMethodCard extends HookConsumerWidget {
     final p = payment; // local copy so Dart can promote the nullable type
     final cashPayment = _isCash && p is CashPayment ? p : null;
     final cardPayment = _isCard && p is CardPayment ? p : null;
-    final qrPayment = !_isCash && !_isCard && p is QRPayment && p.walletProvider == entry.paymentMethod ? p : null;
+    final qrPayment =
+        !_isCash && !_isCard && p is QRPayment && p.walletProvider == entry.paymentMethod
+            ? p
+            : null;
     final isSelected = cashPayment != null || cardPayment != null || qrPayment != null;
-    final isEnabled = payment == null || isSelected;
+    // Picking a single method while a split is applied replaces the split.
+    final isEnabled = payment == null || isSelected || payment is SplitPayment;
 
     Future<void> onTap() async {
       final collectibleAmount = widgetRef.read(
@@ -453,29 +448,32 @@ class _PaymentMethodCard extends HookConsumerWidget {
         child: AnimatedContainer(
           duration: POSAnimation.normal,
           decoration: BoxDecoration(
-            color: isSelected
-                ? ColorSet.primary.withValues(alpha: 0.06)
-                : isHovered.value && isEnabled
+            color:
+                isSelected
+                    ? ColorSet.primary.withValues(alpha: 0.06)
+                    : isHovered.value && isEnabled
                     ? POSColors.surfaceSubtle
                     : Colors.white,
             borderRadius: BorderRadius.circular(POSRadius.xl),
             border: Border.all(
-              color: isSelected
-                  ? ColorSet.primary
-                  : isHovered.value && isEnabled
+              color:
+                  isSelected
+                      ? ColorSet.primary
+                      : isHovered.value && isEnabled
                       ? ColorSet.primary.withValues(alpha: 0.3)
                       : POSColors.borderDefault,
               width: isSelected ? 2 : 1.5,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: ColorSet.primary.withValues(alpha: 0.15),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : POSShadow.card,
+            boxShadow:
+                isSelected
+                    ? [
+                      BoxShadow(
+                        color: ColorSet.primary.withValues(alpha: 0.15),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                    : POSShadow.card,
           ),
           child: Material(
             color: Colors.transparent,
@@ -496,9 +494,10 @@ class _PaymentMethodCard extends HookConsumerWidget {
                       width: iconSize,
                       height: iconSize,
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? ColorSet.primary.withValues(alpha: 0.1)
-                            : POSColors.surfaceSubtle,
+                        color:
+                            isSelected
+                                ? ColorSet.primary.withValues(alpha: 0.1)
+                                : POSColors.surfaceSubtle,
                         borderRadius: BorderRadius.circular(POSRadius.lg),
                       ),
                       child: Center(
@@ -506,9 +505,10 @@ class _PaymentMethodCard extends HookConsumerWidget {
                           _iconPath,
                           width: iconInner,
                           height: iconInner,
-                          colorFilter: isSelected
-                              ? const ColorFilter.mode(ColorSet.primary, BlendMode.srcIn)
-                              : null,
+                          colorFilter:
+                              isSelected
+                                  ? const ColorFilter.mode(ColorSet.primary, BlendMode.srcIn)
+                                  : null,
                         ),
                       ),
                     ),
@@ -590,9 +590,10 @@ class _PaymentMethodCard extends HookConsumerWidget {
                           width: 2,
                         ),
                       ),
-                      child: isSelected
-                          ? const Icon(Icons.check_rounded, color: Colors.white, size: 14)
-                          : null,
+                      child:
+                          isSelected
+                              ? const Icon(Icons.check_rounded, color: Colors.white, size: 14)
+                              : null,
                     ),
                   ],
                 ),
@@ -603,6 +604,115 @@ class _PaymentMethodCard extends HookConsumerWidget {
       ),
     );
   }
+}
+
+// ── Split payment ─────────────────────────────────────────────────────────────
+class _SplitPaymentCard extends ConsumerWidget {
+  const _SplitPaymentCard({required this.methods, required this.payment});
+
+  final List<PaymentMethodEntryDto> methods;
+  final Payment? payment;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final r = context.responsive;
+    final current = payment;
+    final split = current is SplitPayment ? current : null;
+    final isSelected = split != null;
+
+    Future<void> onTap() async {
+      final totalDue = ref.read(
+        orderingProvider.select((it) => it.value?.sale.totalAmount ?? Decimal.zero),
+      );
+      if (totalDue <= Decimal.zero) return;
+      final result = await showSplitPaymentDialog(
+        context,
+        totalDue: totalDue,
+        methods: methods,
+        initial: split,
+      );
+      if (result != null) {
+        ref.read(orderingProvider.notifier).addPayment(result);
+      }
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isSelected ? ColorSet.primary.withValues(alpha: 0.06) : Colors.white,
+        borderRadius: BorderRadius.circular(POSRadius.xl),
+        border: Border.all(
+          color: isSelected ? ColorSet.primary : POSColors.borderDefault,
+          width: isSelected ? 2 : 1.5,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(POSRadius.xl),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(POSRadius.xl),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: r.value<double>(kiosk: 20, tablet: 16, phone: 14),
+              vertical: r.value<double>(kiosk: 18, tablet: 14, phone: 12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.call_split_rounded,
+                  size: r.value<double>(kiosk: 32, tablet: 26, phone: 22),
+                  color: isSelected ? ColorSet.primary : POSColors.textSecondary,
+                ),
+                SizedBox(width: r.value<double>(kiosk: 16, tablet: 14, phone: 12)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Split Payment',
+                        style: TextStyle(
+                          fontSize: r.value<double>(kiosk: 16, tablet: 14, phone: 13),
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? ColorSet.primary : POSColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        split == null
+                            ? 'Pay with more than one method'
+                            : split.parts.map(_splitPartSummary).join('  +  '),
+                        style: TextStyle(
+                          fontSize: r.value<double>(kiosk: 13, tablet: 12, phone: 11),
+                          color: split == null ? POSColors.textTertiary : ColorSet.primary,
+                          fontWeight: split == null ? FontWeight.w400 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (isSelected)
+                  const Icon(Icons.edit_rounded, color: ColorSet.primary, size: 20)
+                else
+                  const Icon(Icons.chevron_right_rounded, color: POSColors.textTertiary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _splitPartSummary(Payment part) {
+  final label = switch (part) {
+    CashPayment() => 'Cash',
+    CardPayment() => 'Card',
+    QRPayment(:final walletProvider) => walletProvider,
+    SplitPayment() => 'Split',
+    ZeroPayment() => 'Zero',
+  };
+  return '$label ${part.paidAmount.pesoFormatted}';
 }
 
 // ── Confirm button ────────────────────────────────────────────────────────────
@@ -665,9 +775,7 @@ class _ConfirmButton extends ConsumerWidget {
         borderRadius: BorderRadius.circular(radius),
         child: InkWell(
           borderRadius: BorderRadius.circular(radius),
-          onTap: isLoading
-              ? null
-              : () => ref.read(orderingProvider.notifier).confirmSale(),
+          onTap: isLoading ? null : () => ref.read(orderingProvider.notifier).confirmSale(),
           child: SizedBox(
             height: height,
             child: Row(

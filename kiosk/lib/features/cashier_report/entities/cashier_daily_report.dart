@@ -55,6 +55,8 @@ class CashierDailyReport with CashierDailyReportMappable {
     required this.cashSalesCount,
     required this.salesByProduct,
     required this.cashLedger,
+    this.openingCash,
+    this.expectedCashInDrawer,
   });
 
   final String? id;
@@ -72,6 +74,12 @@ class CashierDailyReport with CashierDailyReportMappable {
   final int transactionCount;
   final int totalQuantity;
   final double totalCashSales;
+
+  /// Cash fund the cashier declared before the shift; null when none was declared.
+  final double? openingCash;
+
+  /// [openingCash] plus cash sales; null when no cash fund was declared.
+  final double? expectedCashInDrawer;
   final int cashSalesCount;
   final List<ProductSalesLine> salesByProduct;
   final List<CashLedgerEntry> cashLedger;

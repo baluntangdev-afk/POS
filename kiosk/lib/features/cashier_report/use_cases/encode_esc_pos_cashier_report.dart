@@ -126,7 +126,18 @@ class EncodeEscPosCashierReport {
       bytes += _divider(generator);
 
       bytes += _sectionHeader(generator, 'CASH COLLECTED');
+      if (report.openingCash != null) {
+        bytes += _amountRow(generator, 'Opening Cash (Fund)', report.openingCash!);
+      }
       bytes += _amountRow(generator, 'Cash Collected', report.cashCollected, bold: true);
+      if (report.expectedCashInDrawer != null) {
+        bytes += _amountRow(
+          generator,
+          'Expected Cash in Drawer',
+          report.expectedCashInDrawer!,
+          bold: true,
+        );
+      }
       bytes += _divider(generator);
 
       bytes += _sectionHeader(generator, 'OTHER SUMMARY');

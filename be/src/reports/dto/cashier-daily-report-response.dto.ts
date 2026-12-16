@@ -90,6 +90,21 @@ export class CashierDailyReportResponseDto {
   @ApiProperty({ description: 'Total quantity of items sold', example: 106 })
   totalQuantity: number;
 
+  @ApiProperty({
+    description:
+      "Opening cash (cash fund) the cashier declared before the shift; null when none was declared",
+    nullable: true,
+    example: 2000.0,
+  })
+  openingCash: number | null;
+
+  @ApiProperty({
+    description: 'Opening cash plus cash sales; null when no cash fund was declared',
+    nullable: true,
+    example: 10158.0,
+  })
+  expectedCashInDrawer: number | null;
+
   @ApiProperty({ description: 'Total amount collected in cash payments', example: 8158.0 })
   totalCashSales: number;
 

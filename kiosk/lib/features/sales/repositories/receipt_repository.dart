@@ -85,7 +85,7 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
     return _receiptFromSalesOrderWithItemsDto(
       confirmResponseDto,
       cashier: _cashierFromUserDto(userDto),
-      payment: _paymentFromPaymentResponseDto(paginatedPaymentDto.data.first),
+      payment: _paymentFromPaymentResponseDtos(paginatedPaymentDto.data),
       store: receipt.store,
     );
   }
@@ -105,7 +105,7 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
     return _receiptFromSalesOrderWithItemsDto(
       getResponse,
       cashier: _cashierFromUserDto(userDto),
-      payment: _paymentFromPaymentResponseDto(paginatedPaymentDto.data.firstOrNull),
+      payment: _paymentFromPaymentResponseDtos(paginatedPaymentDto.data),
       store: _storeFromPosTerminalDto(posTerminalDto),
       refunds:
           paginatedRefundDto.data
@@ -140,9 +140,10 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
       // is not shown on the transactions list so this is safe to ignore.
     }
 
-    final store = posTerminalDto != null
-        ? _storeFromPosTerminalDto(posTerminalDto)
-        : const Store(legalName: '', tin: '', addressLine1: '', addressLine2: '');
+    final store =
+        posTerminalDto != null
+            ? _storeFromPosTerminalDto(posTerminalDto)
+            : const Store(legalName: '', tin: '', addressLine1: '', addressLine2: '');
 
     final cashiersByUserId = <int, Cashier>{};
     await Future.wait(
@@ -166,23 +167,34 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
               store: store,
               cashier: cashiersByUserId[dto.createdBy] ?? Cashier.unknown(),
               payment: ZeroPayment(),
-              refundedAmount: dto.totalRefundAmount > 0
-                  ? Decimal.parse(dto.totalRefundAmount.toString())
-                  : null,
+              refundedAmount:
+                  dto.totalRefundAmount > 0
+                      ? Decimal.parse(dto.totalRefundAmount.toString())
+                      : null,
             );
           }).toIList(),
     );
   }
 
   ConfirmSalesOrderDto _createConfirmSalesOrderDtoFromReceipt(Receipt receipt) {
+    final payment = receipt.payment;
+    if (payment is SplitPayment) {
+      final details = payment.parts.map((part) => _paymentDetailsDto(part, receipt)).toList();
+      return ConfirmSalesOrderDto(
+        paymentDetails: details.first,
+        additionalPaymentDetails: details.skip(1).toList(),
+        soType: _salesOrderTypeFromSaleType(receipt.type),
+      );
+    }
     return ConfirmSalesOrderDto(
-      paymentDetails: _paymentDetailsDtoFromReceipt(receipt),
+      paymentDetails: _paymentDetailsDto(payment, receipt),
       soType: _salesOrderTypeFromSaleType(receipt.type),
     );
   }
 
-  PaymentDetailsDto _paymentDetailsDtoFromReceipt(Receipt receipt) {
-    return switch (receipt.payment) {
+  PaymentDetailsDto _paymentDetailsDto(Payment payment, Receipt receipt) {
+    return switch (payment) {
+      SplitPayment() => throw 'Nested split payments are unsupported.',
       CashPayment(:final cashReceived, :final change) => PaymentDetailsDto(
         payeeName: '',
         method: PaymentMethod.cash,
@@ -202,17 +214,18 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
         change: '0',
         transactionReference: referenceNumber,
       ),
-      QRPayment(:final paidAmount, :final referenceNumber, :final walletProvider) => PaymentDetailsDto(
-        payeeName: '',
-        method: walletProvider == 'GCash' ? PaymentMethod.gCash : PaymentMethod.other,
-        grossAmount: receipt.grossAmount.toString(),
-        taxAmount: receipt.vatAmount.toString(),
-        netAmount: receipt.totalAmount.toString(),
-        amountPaid: paidAmount.toString(),
-        change: '0',
-        transactionReference: referenceNumber,
-        paymentMethodName: walletProvider == 'GCash' ? null : walletProvider,
-      ),
+      QRPayment(:final paidAmount, :final referenceNumber, :final walletProvider) =>
+        PaymentDetailsDto(
+          payeeName: '',
+          method: walletProvider == 'GCash' ? PaymentMethod.gCash : PaymentMethod.other,
+          grossAmount: receipt.grossAmount.toString(),
+          taxAmount: receipt.vatAmount.toString(),
+          netAmount: receipt.totalAmount.toString(),
+          amountPaid: paidAmount.toString(),
+          change: '0',
+          transactionReference: referenceNumber,
+          paymentMethodName: walletProvider == 'GCash' ? null : walletProvider,
+        ),
       ZeroPayment() => throw 'Zero payment is unsupported.',
     };
   }
@@ -258,6 +271,14 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
     );
   }
 
+  /// One payment row -> that payment; several rows (split payment) -> [SplitPayment].
+  Payment _paymentFromPaymentResponseDtos(List<PaymentResponseDto> dtos) {
+    if (dtos.length > 1) {
+      return SplitPayment(parts: dtos.map(_paymentFromPaymentResponseDto).toList());
+    }
+    return _paymentFromPaymentResponseDto(dtos.firstOrNull);
+  }
+
   Payment _paymentFromPaymentResponseDto(PaymentResponseDto? dto) {
     return switch (dto) {
       null => ZeroPayment(),
@@ -280,12 +301,18 @@ class ReceiptRepositoryImpl implements ReceiptRepository {
         referenceNumber: transactionReference,
         walletProvider: 'GCash',
       ),
-      OtherPaymentDto(:final id, :final amountPaid, :final transactionReference, :final paymentMethodName) => QRPayment(
-        id: id,
-        paidAmount: Decimal.parse(amountPaid),
-        referenceNumber: transactionReference,
-        walletProvider: paymentMethodName ?? 'Other',
-      ),
+      OtherPaymentDto(
+        :final id,
+        :final amountPaid,
+        :final transactionReference,
+        :final paymentMethodName,
+      ) =>
+        QRPayment(
+          id: id,
+          paidAmount: Decimal.parse(amountPaid),
+          referenceNumber: transactionReference,
+          walletProvider: paymentMethodName ?? 'Other',
+        ),
     };
   }
 

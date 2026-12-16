@@ -135,6 +135,21 @@ export class CashierXReadingResponseDto {
   })
   cashCollected: number;
 
+  @ApiProperty({
+    description:
+      "Opening cash (cash fund) the cashier declared before the shift; null when none was declared",
+    nullable: true,
+    example: 2000.0,
+  })
+  openingCash: number | null;
+
+  @ApiProperty({
+    description: 'Opening cash plus cash collected; null when no cash fund was declared',
+    nullable: true,
+    example: 14450.0,
+  })
+  expectedCashInDrawer: number | null;
+
   @ApiProperty({ description: 'Average sale amount', example: 453.57 })
   averageSale: number;
 

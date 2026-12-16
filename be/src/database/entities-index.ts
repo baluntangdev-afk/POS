@@ -37,6 +37,7 @@ import { ErpReportPush } from '../erp-sync/entities/erp-report-push.entity';
 import { CashierDailyReport } from '../reports/entities/cashier-daily-report.entity';
 import { CashierXReading } from '../reports/entities/cashier-x-reading.entity';
 import { ZReading } from '../reports/entities/z-reading.entity';
+import { CashierCashFund } from '../reports/entities/cashier-cash-fund.entity';
 /** Entity constructor type for TypeORM (avoids generic Function). */
 type EntityCtor = new (...args: unknown[]) => object;
 
@@ -83,5 +84,6 @@ export const entities: EntityCtor[] = [
   ErpReportPush,
   CashierDailyReport,
   CashierXReading,
+  CashierCashFund,
   ZReading,
 ];

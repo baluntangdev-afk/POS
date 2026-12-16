@@ -11,7 +11,7 @@ import { UsersService } from '../../users/users.service';
 import { SalesOrderStatus } from '../../sales-orders/sales-orders.enum';
 import { ZReading } from '../entities/z-reading.entity';
 import { VAT_EXEMPT_DISCOUNT_NAME_PATTERNS } from '../../sales-orders/services/sales-order-calculation.service';
-import { STATUS_FILTER } from '../reports.constants';
+import { PAYMENT_NET_SHARE_SQL, STATUS_FILTER } from '../reports.constants';
 import { toDecimalNumber } from '../../utils/calculation.helper';
 import {
   ItemSalesDto,
@@ -248,10 +248,7 @@ export class ZReadingReportService extends BaseReportService<User, ZReadingRespo
       .createQueryBuilder(Payment, 'p')
       .innerJoin('p.salesOrder', 'so')
       .select(`COALESCE(p.payment_method_name, p.payment_method::text)`, 'name')
-      .addSelect(
-        `SUM(so.final_total_amount - COALESCE((SELECT SUM(r.total_refund_amount) FROM refunds r WHERE r.original_sales_order_id = so.id), 0))`,
-        'amount',
-      )
+      .addSelect(`SUM(${PAYMENT_NET_SHARE_SQL})`, 'amount')
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_z_reading = :doneZReading', { doneZReading: false })
       .andWhere('so.so_date <= :requestTime', { requestTime })

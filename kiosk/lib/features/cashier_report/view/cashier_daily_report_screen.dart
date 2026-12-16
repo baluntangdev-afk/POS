@@ -126,8 +126,16 @@ class _ReportPreview extends ConsumerWidget {
               ReportSection(
                 title: 'CASH SALES',
                 rows: [
+                  if (report.openingCash != null)
+                    ReportAmountRow('Opening Cash (Fund)', report.openingCash!),
                   ReportAmountRow('Total Cash Sales', report.totalCashSales),
                   ReportCountRow('No. Cash Sales', report.cashSalesCount),
+                  if (report.expectedCashInDrawer != null)
+                    ReportAmountRow(
+                      'Expected Cash in Drawer',
+                      report.expectedCashInDrawer!,
+                      bold: true,
+                    ),
                 ],
               ),
               ReportSection(

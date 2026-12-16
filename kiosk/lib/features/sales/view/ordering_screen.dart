@@ -23,8 +23,10 @@ import '../../../widgets/windows_scaffold.dart';
 import '../entities/line_item.dart';
 import '../entities/product.dart';
 import '../enums/sale_type.dart';
+import '../state/held_tickets_notifier.dart';
 import '../state/ordering_notifier.dart';
 import 'discount_screen.dart';
+import 'held_tickets_dialogs.dart';
 import 'line_item_dialog.dart';
 
 class OrderingScreen extends ConsumerWidget {
@@ -1007,6 +1009,8 @@ class _OrderPanel extends HookConsumerWidget {
                   ),
                 ),
                 const Spacer(),
+                const _TicketsButton(),
+                if (items.isNotEmpty) const SizedBox(width: 8),
                 if (items.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1072,6 +1076,28 @@ class _OrderPanel extends HookConsumerWidget {
 
           if (items.isNotEmpty) const _OrderPanelFooter(),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the saved (parked) tickets; shows how many are waiting.
+class _TicketsButton extends ConsumerWidget {
+  const _TicketsButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(heldTicketsProvider.select((it) => it.value?.length ?? 0));
+    return TextButton.icon(
+      onPressed: () => showHeldTicketsDialog(context),
+      icon: const Icon(Icons.folder_open_rounded, size: 16),
+      label: Text(count > 0 ? 'Tickets ($count)' : 'Tickets'),
+      style: TextButton.styleFrom(
+        foregroundColor: ColorSet.primary,
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(POSRadius.md)),
       ),
     );
   }
@@ -1209,6 +1235,24 @@ class _OrderPanelFooter extends ConsumerWidget {
               onPressed: !isLoading && lineItemCount > 0 ? () => showDiscountDialog(context) : null,
               icon: const Icon(Icons.local_offer_outlined, size: 14),
               label: const Text('Apply Discount'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: ColorSet.primary,
+                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                side: BorderSide(color: ColorSet.primary.withValues(alpha: 0.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(POSRadius.md)),
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 40,
+            child: OutlinedButton.icon(
+              onPressed: !isLoading && lineItemCount > 0
+                  ? () => saveCurrentSaleAsTicket(context, ref)
+                  : null,
+              icon: const Icon(Icons.bookmark_add_outlined, size: 14),
+              label: const Text('Save Ticket'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: ColorSet.primary,
                 textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),

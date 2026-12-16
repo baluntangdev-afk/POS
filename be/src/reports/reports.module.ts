@@ -19,6 +19,8 @@ import { Payment } from '../payments/entities/payment.entity';
 import { User } from '../users/entities/user.entity';
 import { CashierDailyReport } from './entities/cashier-daily-report.entity';
 import { CashierXReading } from './entities/cashier-x-reading.entity';
+import { CashierCashFund } from './entities/cashier-cash-fund.entity';
+import { CashierCashFundService } from './services/cashier-cash-fund.service';
 import { ZReadingReportService } from './services/z-reading-report.service';
 import { ZReading } from './entities/z-reading.entity';
 import { UsersModule } from '../users/users.module';
@@ -33,6 +35,7 @@ import { UsersModule } from '../users/users.module';
       User,
       CashierDailyReport,
       CashierXReading,
+      CashierCashFund,
       ZReading,
     ]),
     UsersModule,
@@ -50,6 +53,7 @@ import { UsersModule } from '../users/users.module';
     ExportableReportService,
     CashierXReadingReportService,
     CashierDailyReportService,
+    CashierCashFundService,
     ZReadingReportService,
   ],
 })

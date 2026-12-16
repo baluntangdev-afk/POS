@@ -5,3 +5,6 @@
 # Superpowers brainstorming companion (local scratch)
 .superpowers/
 .worktrees/
+
+# Output of build-update-package.ps1
+/update-package/

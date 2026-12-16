@@ -7,7 +7,7 @@ import { SalesOrder } from '../../sales-orders/entities/sales-order.entity';
 import { SalesOrderItem } from '../../sales-orders/entities/sales-order-item.entity';
 import { Payment } from '../../payments/entities/payment.entity';
 import { SalesOrderStatus } from '../../sales-orders/sales-orders.enum';
-import { STATUS_FILTER } from '../reports.constants';
+import { PAYMENT_NET_SHARE_SQL, STATUS_FILTER } from '../reports.constants';
 import { SalesReportMapper } from '../mapper/sales-report.mapper';
 import { toHourlySalesDataItemDto } from '../mapper/hourly-sales-report.mapper';
 import { toProductSalesItemDto } from '../mapper/product-sales-report.mapper';
@@ -230,15 +230,12 @@ export class ExportableReportService {
       .createQueryBuilder('p')
       .innerJoin('p.salesOrder', 'so')
       .select(`COALESCE(p.payment_method_name, p.payment_method::text)`, 'name')
-      .addSelect(
-        `SUM(so.final_total_amount - COALESCE((SELECT SUM(r.total_refund_amount) FROM refunds r WHERE r.original_sales_order_id = so.id), 0))`,
-        'totalSales',
-      )
+      .addSelect(`SUM(${PAYMENT_NET_SHARE_SQL})`, 'totalSales')
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.done_export = :doneExport', { doneExport: false })
       .andWhere('so.so_date BETWEEN :startDate AND :endDate', { startDate, endDate })
       .groupBy(`COALESCE(p.payment_method_name, p.payment_method::text)`)
-      .orderBy('SUM(so.final_total_amount)', 'DESC');
+      .orderBy(`SUM(${PAYMENT_NET_SHARE_SQL})`, 'DESC');
 
     const rawRows = await qb.getRawMany<PaymentMethodSalesRawRow>();
     return rawRows.map((row) => toPaymentMethodSalesItemDto(row));

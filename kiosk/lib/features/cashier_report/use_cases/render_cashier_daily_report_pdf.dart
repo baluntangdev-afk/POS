@@ -62,8 +62,18 @@ class RenderCashierDailyReportPdf {
       b.divider();
 
       b.text('CASH SALES', bold: true, center: false);
+      if (report.openingCash != null) {
+        b.row('Opening Cash (Fund)', _moneyFormat.format(report.openingCash!));
+      }
       b.row('Total Cash Sales', _moneyFormat.format(report.totalCashSales));
       b.row('No. Cash Sales', '${report.cashSalesCount}');
+      if (report.expectedCashInDrawer != null) {
+        b.row(
+          'Expected Cash in Drawer',
+          _moneyFormat.format(report.expectedCashInDrawer!),
+          bold: true,
+        );
+      }
       b.divider();
 
       b.text('SALES BY PRODUCT', bold: true, center: false);

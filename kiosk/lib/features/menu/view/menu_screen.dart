@@ -15,8 +15,6 @@ import '../../../widgets/android_bottom_sheet.dart';
 import '../../../widgets/android_scaffold.dart';
 import '../../../widgets/message_dialog.dart';
 import '../../../widgets/windows_scaffold.dart';
-import '../../cash_fund/state/cash_fund_notifier.dart';
-import '../../cash_fund/view/cash_fund_dialog.dart';
 import '../../inventory/data/inventory_repository.dart';
 import '../../users/repositories/user_repository.dart';
 import '../entities/access.dart';
@@ -36,7 +34,6 @@ class MenuScreen extends HookConsumerWidget {
     final hasShownPosDialog = useRef(false);
     final hasShownUsersDialog = useRef(false);
     final hasShownEmptyCatalogDialog = useRef(false);
-    final isShowingCashFundDialog = useRef(false);
 
     void checkAndShowPosDialog() {
       if (hasShownPosDialog.value) return;
@@ -192,48 +189,15 @@ class MenuScreen extends HookConsumerWidget {
       }
     }
 
-    // Cashiers must declare their starting cash (cash fund) before selling. The
-    // backend ends the fund when the Daily Report is closed, so this re-prompts then.
-    Future<void> checkAndShowCashFundDialog() async {
-      if (isShowingCashFundDialog.value) return;
-
-      final posState = ref.read(posTerminalProvider);
-      final accessState = ref.read(accessProvider);
-      final fundState = ref.read(cashFundProvider);
-
-      if (posState.isLoading || posState.hasError) return;
-      if (accessState.isLoading || accessState.hasError) return;
-      if (accessState.requireValue.role != Role.user) return;
-      // If the fund can't be read (offline, older backend) don't lock the cashier out.
-      if (fundState.isLoading || fundState.hasError) return;
-      if (fundState.requireValue.isOpen) return;
-      if (!context.mounted) return;
-
-      isShowingCashFundDialog.value = true;
-      try {
-        final saved = await showCashFundDialog(context);
-        if (saved == false && context.mounted) {
-          const LoginRoute().go(context);
-        }
-      } finally {
-        isShowingCashFundDialog.value = false;
-      }
-    }
-
     ref.listen(posTerminalProvider, (prev, next) {
       checkAndShowPosDialog();
       unawaited(checkAndShowUsersDialog());
       unawaited(checkAndShowEmptyCatalogDialog());
-      unawaited(checkAndShowCashFundDialog());
     });
     ref.listen(accessProvider, (prev, next) {
       checkAndShowPosDialog();
       unawaited(checkAndShowUsersDialog());
       unawaited(checkAndShowEmptyCatalogDialog());
-      unawaited(checkAndShowCashFundDialog());
-    });
-    ref.listen(cashFundProvider, (prev, next) {
-      unawaited(checkAndShowCashFundDialog());
     });
 
     if (isAndroid) {

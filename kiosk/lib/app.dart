@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
-import 'config/environment/app_env.dart';
-import 'features/app_update/app_update_listener.dart';
 import 'navigation/router.dart';
 import 'styles/color_set.dart';
 import 'styles/fallback_theme.dart';
@@ -31,12 +29,8 @@ class App extends ConsumerWidget {
         // keeping the tap-outside Listener wrapped around the content alone
         // means taps on a key never reach it and can't unfocus the field being
         // typed into.
-        final content = AppUpdateListener(
-          router: router,
-          manifestUrl: ref.read(appEnvProvider).updateManifestUrl,
-          child: OnScreenKeyboardScope(
-            child: GlobalUnfocusOnTapOutside(child: child ?? const SizedBox.shrink()),
-          ),
+        final content = OnScreenKeyboardScope(
+          child: GlobalUnfocusOnTapOutside(child: child ?? const SizedBox.shrink()),
         );
         if (!kIsWeb && Platform.isWindows) {
           return _WindowCloseGuard(container: container, child: content);

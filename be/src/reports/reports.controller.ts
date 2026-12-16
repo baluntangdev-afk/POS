@@ -40,8 +40,6 @@ import { CashierXReadingHistoryItemDto } from './dto/cashier-x-reading-response.
 import { ZReadingReportService } from './services/z-reading-report.service';
 import { ZReadingHistoryItemDto, ZReadingResponseDto } from './dto/z-reading-response.dto';
 import { CloseZReadingDto } from './dto/close-z-reading.dto';
-import { CashierCashFundService } from './services/cashier-cash-fund.service';
-import { CashFundStatusDto, OpenCashFundDto } from './dto/cashier-cash-fund.dto';
 
 @ApiTags('Reports')
 @Controller('reports')
@@ -58,7 +56,6 @@ export class ReportsController {
     private readonly exportableReportService: ExportableReportService,
     private readonly cashierXReadingReportService: CashierXReadingReportService,
     private readonly cashierDailyReportService: CashierDailyReportService,
-    private readonly cashierCashFundService: CashierCashFundService,
     private readonly zReadingReportService: ZReadingReportService,
   ) {}
 
@@ -163,29 +160,6 @@ export class ReportsController {
   @ApiOkResponse({ schema: { example: { updatedCount: 45 } } })
   markExported(@Body() body: MarkExportedBodyDto): Promise<{ updatedCount: number }> {
     return this.exportableReportService.markExported(body.date);
-  }
-
-  @Get('cashier-cash-fund/current')
-  @ApiOperation({
-    summary: "Get the current cashier's open cash fund (beginning balance), if any",
-  })
-  @ApiOkResponse({ type: CashFundStatusDto })
-  getCashierCashFund(@CurrentUser() causer: User): Promise<CashFundStatusDto> {
-    return this.cashierCashFundService.getStatus(causer);
-  }
-
-  @Post('cashier-cash-fund')
-  @ApiOperation({
-    summary:
-      'Declare the cash fund (starting cash in the drawer) for the current cashier. ' +
-      'Stays open until the cashier closes their Daily Report.',
-  })
-  @ApiOkResponse({ type: CashFundStatusDto })
-  openCashierCashFund(
-    @CurrentUser() causer: User,
-    @Body() body: OpenCashFundDto,
-  ): Promise<CashFundStatusDto> {
-    return this.cashierCashFundService.open(causer, body);
   }
 
   @Get('cashier-x-reading')

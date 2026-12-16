@@ -134,17 +134,7 @@ class _ReportPreview extends ConsumerWidget {
               ),
               ReportSection(
                 title: 'CASH COLLECTED',
-                rows: [
-                  if (report.openingCash != null)
-                    ReportAmountRow('Opening Cash (Fund)', report.openingCash!),
-                  ReportAmountRow('Cash Collected', report.cashCollected, bold: true),
-                  if (report.expectedCashInDrawer != null)
-                    ReportAmountRow(
-                      'Expected Cash in Drawer',
-                      report.expectedCashInDrawer!,
-                      bold: true,
-                    ),
-                ],
+                rows: [ReportAmountRow('Cash Collected', report.cashCollected, bold: true)],
               ),
               ReportSection(
                 title: 'OTHER SUMMARY',

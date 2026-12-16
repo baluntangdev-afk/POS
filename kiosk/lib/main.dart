@@ -1,8 +1,6 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:screen_retriever/screen_retriever.dart';
@@ -19,15 +17,10 @@ import 'features/customer_display/view/customer_display_app.dart';
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // The customer-display sub-window only exists on Windows. desktop_multi_window has no
-  // Android implementation, so calling it there throws before runApp() and leaves a
-  // black screen.
-  if (!kIsWeb && Platform.isWindows) {
-    final windowController = await WindowController.fromCurrentEngine();
-    if (windowController.arguments == customerDisplayWindowArgument) {
-      await _runCustomerDisplay(windowController);
-      return;
-    }
+  final windowController = await WindowController.fromCurrentEngine();
+  if (windowController.arguments == customerDisplayWindowArgument) {
+    await _runCustomerDisplay(windowController);
+    return;
   }
 
   final container = await bootstrap(Env());

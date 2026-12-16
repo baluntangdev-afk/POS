@@ -10,7 +10,9 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
 import 'bootstrap.dart';
+import 'config/environment/app_env.dart';
 import 'config/environment/env.dart';
+import 'config/environment/server_address.dart';
 import 'customer_display_window_argument.dart';
 import 'features/customer_display/state/customer_display_host.dart';
 import 'features/customer_display/state/customer_display_receiver.dart';
@@ -30,7 +32,15 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  final container = await bootstrap(Env());
+  // On Android the cashier can point the app at the store's POS backend (it is not the
+  // same address everywhere), overriding the address built into the APK.
+  AppEnv env = Env();
+  if (!kIsWeb && Platform.isAndroid) {
+    final savedServer = await ServerAddressStorage.read();
+    if (savedServer != null) env = OverriddenBackendEnv(env, savedServer);
+  }
+
+  final container = await bootstrap(env);
   CustomerDisplayHost.start(container);
   runApp(UncontrolledProviderScope(
     container: container,

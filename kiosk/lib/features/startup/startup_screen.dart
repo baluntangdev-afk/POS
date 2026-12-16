@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../config/environment/app_env.dart';
+import '../../config/environment/server_address.dart';
 import '../../data/backend_api/sources/health_api.dart';
 import '../../gen/assets.gen.dart';
 import '../../navigation/router.dart';
 import '../../theme/pos_design.dart';
+import 'server_address_dialog.dart';
 
 class StartupScreen extends HookConsumerWidget {
   const StartupScreen({super.key});
@@ -18,7 +22,26 @@ class StartupScreen extends HookConsumerWidget {
     final elapsedSeconds = useState(0);
     final lastError = useState<String?>(null);
 
-    final backendUrl = ref.read(appEnvProvider).backendApiBaseUrl;
+    final env = ref.read(appEnvProvider);
+    final backendUrl = env.backendApiBaseUrl;
+
+    // On Android the backend is the store's POS PC, whose address can differ per store. The
+    // build may ship a default address; only when it has none (localhost / empty) and the
+    // user has not chosen one on this device yet do we ask for it right away.
+    final canChooseServer = !kIsWeb && Platform.isAndroid;
+    final hasBuiltInServer = !(backendUrl.isEmpty ||
+        backendUrl.contains('localhost') ||
+        backendUrl.contains('127.0.0.1'));
+    useEffect(() {
+      if (canChooseServer && env is! OverriddenBackendEnv && !hasBuiltInServer) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) {
+            showServerAddressDialog(context, currentAddress: backendUrl);
+          }
+        });
+      }
+      return null;
+    }, const []);
 
     useEffect(() {
       var cancelled = false;
@@ -122,6 +145,17 @@ class StartupScreen extends HookConsumerWidget {
                   ),
                 ),
               ),
+              if (canChooseServer) ...[
+                const SizedBox(height: 16),
+                TextButton.icon(
+                  onPressed: () => showServerAddressDialog(context, currentAddress: backendUrl),
+                  icon: const Icon(Icons.dns_outlined, size: 18),
+                  label: Text('Server: $backendUrl'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+              ],
               if (isSlowStartup) ...[
                 const SizedBox(height: 8),
                 Text(

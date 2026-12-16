@@ -45,6 +45,8 @@ class RefundRepositoryImpl implements RefundRepository {
       CashPayment() => PaymentMethod.cash,
       CardPayment() => PaymentMethod.creditCard,
       QRPayment() => PaymentMethod.gCash,
+      // Refunds are always a single cash payment; a split tender never reaches here.
+      SplitPayment() => PaymentMethod.other,
       ZeroPayment() => PaymentMethod.other,
     };
   }
@@ -54,6 +56,7 @@ class RefundRepositoryImpl implements RefundRepository {
       CashPayment() => null,
       CardPayment(:final referenceNumber) => referenceNumber,
       QRPayment(:final referenceNumber) => referenceNumber,
+      SplitPayment() => null,
       ZeroPayment() => null,
     };
   }

@@ -10,7 +10,7 @@ import { User } from '../../users/entities/user.entity';
 import { SalesOrderStatus } from '../../sales-orders/sales-orders.enum';
 import { CashierXReading } from '../entities/cashier-x-reading.entity';
 import { VAT_EXEMPT_DISCOUNT_NAME_PATTERNS } from '../../sales-orders/services/sales-order-calculation.service';
-import { STATUS_FILTER } from '../reports.constants';
+import { PAYMENT_NET_SHARE_SQL, STATUS_FILTER } from '../reports.constants';
 import {
   CashierXReadingHistoryItemDto,
   CashierXReadingResponseDto,
@@ -32,6 +32,7 @@ import type {
   NameAmountRawRow,
 } from '../reports.interface';
 import { ReportClosedEvent, ReportEvents } from '../events/report-closed.event';
+import { CashierCashFundService } from './cashier-cash-fund.service';
 
 /**
  * X Reading: read-only snapshot of the current cashier's own unreported transactions (from
@@ -49,6 +50,7 @@ export class CashierXReadingReportService extends BaseReportService<
     @InjectRepository(CashierXReading)
     private readonly cashierXReadingRepository: Repository<CashierXReading>,
     private readonly eventEmitter: EventEmitter2,
+    private readonly cashFundService: CashierCashFundService,
   ) {
     super();
   }
@@ -144,6 +146,7 @@ export class CashierXReadingReportService extends BaseReportService<
       tax,
       vatExempt,
       quantity,
+      cashFund,
     ] = await Promise.all([
       manager.findOne(User, { where: { id: userId }, relations: ['posTerminal'] }),
       this.getPaymentBreakdown(userId, requestTime, manager),
@@ -155,6 +158,7 @@ export class CashierXReadingReportService extends BaseReportService<
       this.getTax(userId, requestTime, manager),
       this.getVatExemptSales(userId, requestTime, manager),
       this.getQuantitySold(userId, requestTime, manager),
+      this.cashFundService.findOpen(userId, manager),
     ]);
 
     if (currentUser == null) {
@@ -172,6 +176,7 @@ export class CashierXReadingReportService extends BaseReportService<
       tax,
       vatExempt,
       quantity,
+      cashFund,
     };
     return CashierXReadingReportMapper.toDto(raw);
   }
@@ -185,10 +190,7 @@ export class CashierXReadingReportService extends BaseReportService<
       .createQueryBuilder(Payment, 'p')
       .innerJoin('p.salesOrder', 'so')
       .select(`COALESCE(p.payment_method_name, p.payment_method::text)`, 'name')
-      .addSelect(
-        `SUM(so.final_total_amount - COALESCE((SELECT SUM(r.total_refund_amount) FROM refunds r WHERE r.original_sales_order_id = so.id), 0))`,
-        'amount',
-      )
+      .addSelect(`SUM(${PAYMENT_NET_SHARE_SQL})`, 'amount')
       .where('so.status IN (:...statusFilter)', { statusFilter: STATUS_FILTER })
       .andWhere('so.created_by = :userId', { userId })
       .andWhere('so.done_x_reading = :doneXReading', { doneXReading: false })

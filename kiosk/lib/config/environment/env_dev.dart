@@ -17,5 +17,9 @@ final class EnvDev implements AppEnv {
   final String secureStorageKey = _EnvDev.secureStorageKey;
 
   @override
+  @EnviedField(defaultValue: '')
+  final String updateManifestUrl = _EnvDev.updateManifestUrl;
+
+  @override
   bool get isDev => true;
 }

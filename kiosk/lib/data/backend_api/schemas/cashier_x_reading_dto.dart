@@ -60,6 +60,8 @@ class CashierXReadingDto with CashierXReadingDtoMappable {
     required this.highestSale,
     required this.lowestSale,
     required this.totalQuantitySold,
+    this.openingCash,
+    this.expectedCashInDrawer,
   });
 
   final String? id;
@@ -81,6 +83,11 @@ class CashierXReadingDto with CashierXReadingDtoMappable {
   final double vatAmount;
   final double vatExemptSales;
   final double cashCollected;
+
+  /// Cash fund declared before the shift; null when none was declared (and on
+  /// snapshots closed before this field existed).
+  final double? openingCash;
+  final double? expectedCashInDrawer;
   final double averageSale;
   final double highestSale;
   final double lowestSale;

@@ -28,6 +28,8 @@ extension CashierDailyReportDTOMapper on CashierDailyReportDto {
     transactionCount: transactionCount,
     totalQuantity: totalQuantity,
     totalCashSales: totalCashSales,
+    openingCash: openingCash,
+    expectedCashInDrawer: expectedCashInDrawer,
     cashSalesCount: cashSalesCount,
     salesByProduct: salesByProduct.map((e) => e.toEntity).toList(),
     cashLedger: cashLedger.map((e) => e.toEntity).toList(),

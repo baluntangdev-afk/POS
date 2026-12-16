@@ -82,6 +82,8 @@ class CashierXReading with CashierXReadingMappable {
     required this.highestSale,
     required this.lowestSale,
     required this.totalQuantitySold,
+    this.openingCash,
+    this.expectedCashInDrawer,
   });
 
   final String? id;
@@ -107,6 +109,12 @@ class CashierXReading with CashierXReadingMappable {
   final double highestSale;
   final double lowestSale;
   final int totalQuantitySold;
+
+  /// Cash fund the cashier declared before the shift; null when none was declared.
+  final double? openingCash;
+
+  /// [openingCash] plus [cashCollected]; null when no cash fund was declared.
+  final double? expectedCashInDrawer;
 }
 
 @MappableClass()

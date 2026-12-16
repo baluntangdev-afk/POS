@@ -25,6 +25,8 @@ export interface CashierDailyReportRawInputs {
   productRows: CashierProductSalesRawRow[];
   cashSales: CashierCashSalesRawRow | undefined;
   cashLedgerRows: CashierPaymentLedgerRawRow[];
+  /** Cashier's open cash fund (numeric string from pg), or null/undefined when none declared. */
+  cashFund?: { amount: string | number } | null;
 }
 
 /**
@@ -44,6 +46,8 @@ export class CashierDailyReportMapper {
 
     const grossSales = toDecimalNumber(raw.salesTotals?.totalSales);
     const vatAmount = toDecimalNumber(raw.tax?.vatAmount);
+    const totalCashSales = toDecimalNumber(raw.cashSales?.totalCashSales);
+    const openingCash = raw.cashFund != null ? toDecimalNumber(raw.cashFund.amount) : null;
 
     return {
       id,
@@ -60,7 +64,9 @@ export class CashierDailyReportMapper {
       netOfTax: grossSales - vatAmount,
       transactionCount: toDecimalNumber(raw.salesTotals?.completedTransactions, 0),
       totalQuantity: toDecimalNumber(raw.quantity?.totalQuantitySold, 0),
-      totalCashSales: toDecimalNumber(raw.cashSales?.totalCashSales),
+      openingCash,
+      expectedCashInDrawer: openingCash != null ? toDecimalNumber(openingCash + totalCashSales) : null,
+      totalCashSales,
       cashSalesCount: toDecimalNumber(raw.cashSales?.cashSalesCount, 0),
       salesByProduct: raw.productRows.map(toProductSalesLineDto),
       cashLedger: raw.cashLedgerRows.map(toCashLedgerEntryDto),

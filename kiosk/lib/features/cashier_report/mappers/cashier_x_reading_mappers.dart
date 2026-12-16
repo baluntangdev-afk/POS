@@ -40,6 +40,8 @@ extension CashierXReadingDTOMapper on CashierXReadingDto {
     vatAmount: vatAmount,
     vatExemptSales: vatExemptSales,
     cashCollected: cashCollected,
+    openingCash: openingCash,
+    expectedCashInDrawer: expectedCashInDrawer,
     averageSale: averageSale,
     highestSale: highestSale,
     lowestSale: lowestSale,

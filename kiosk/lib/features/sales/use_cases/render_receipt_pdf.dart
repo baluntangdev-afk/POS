@@ -62,16 +62,16 @@ class RenderReceiptPdf {
           final refundedQty = item.isMain ? (refundedQuantities[item.id] ?? 0) : 0;
           final isFullyRefunded = item.isMain && refundedQty >= item.quantity;
           final prefix = item.isMain ? '' : '   ';
-          final amountText = item.isMain || item.grossAmount > Decimal.zero
-              ? item.grossAmount.withCommas
-              : '';
+          final amountText =
+              item.isMain || item.grossAmount > Decimal.zero ? item.grossAmount.withCommas : '';
           b.tableRow(
             ['$prefix${item.quantity} ${item.description}', amountText],
             flex: const [3, 1],
           );
           if (isFullyRefunded) b.text('  (Fully refunded)', center: false, fontSize: 8);
           if (item.isMain && item.discountBeneficiaryName != null) {
-            final discountLabel = item.discountCode.isNotEmpty ? item.discountCode : 'Senior Citizen / PWD';
+            final discountLabel =
+                item.discountCode.isNotEmpty ? item.discountCode : 'Senior Citizen / PWD';
             b.text(
               '  LESS: $discountLabel - ${item.discountBeneficiaryName} (${item.discountBeneficiaryIdNumber})',
               center: false,
@@ -112,19 +112,31 @@ class RenderReceiptPdf {
         b.text(voidReason);
       }
 
-      switch (payment) {
-        case CashPayment(:final cashReceived, :final change):
-          b.row('Cash', cashReceived.withCommas);
-          b.row('Change', change.withCommas);
-        case CardPayment(:final cardType, :final cardNumber, :final paidAmount, :final referenceNumber):
-          b.row('$cardType ($cardNumber)', paidAmount.withCommas);
-          b.text('Ref: $referenceNumber');
-        case QRPayment(:final walletProvider, :final paidAmount, :final referenceNumber):
-          b.row(walletProvider, paidAmount.withCommas);
-          b.text('Ref: $referenceNumber');
-        case ZeroPayment():
-          b.text('ZERO PAYMENT');
+      void addPaymentLines(Payment payment) {
+        switch (payment) {
+          case SplitPayment(:final parts):
+            b.text('SPLIT PAYMENT', bold: true);
+            parts.forEach(addPaymentLines);
+          case CashPayment(:final cashReceived, :final change):
+            b.row('Cash', cashReceived.withCommas);
+            b.row('Change', change.withCommas);
+          case CardPayment(
+            :final cardType,
+            :final cardNumber,
+            :final paidAmount,
+            :final referenceNumber,
+          ):
+            b.row('$cardType ($cardNumber)', paidAmount.withCommas);
+            b.text('Ref: $referenceNumber');
+          case QRPayment(:final walletProvider, :final paidAmount, :final referenceNumber):
+            b.row(walletProvider, paidAmount.withCommas);
+            b.text('Ref: $referenceNumber');
+          case ZeroPayment():
+            b.text('ZERO PAYMENT');
+        }
       }
+
+      addPaymentLines(payment);
 
       b.spacing();
       b.text('Thank You!', bold: true, fontSize: 12);
@@ -138,7 +150,7 @@ class RenderReceiptPdf {
 // printed receipt's grouping exactly. See that file for the grouping rationale.
 class _CategoryGroup {
   const _CategoryGroup({required String? category, required this.items})
-      : category = category ?? 'Other';
+    : category = category ?? 'Other';
 
   final String category;
   final List<ReceiptItem> items;

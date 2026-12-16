@@ -90,6 +90,27 @@ describe('CashierDailyReportMapper', () => {
     ]);
   });
 
+  it('reports opening cash and expected cash in drawer when a cash fund was declared', () => {
+    const dto = CashierDailyReportMapper.toDto(makeRaw({ cashFund: { amount: '2000.00' } }));
+
+    expect(dto.openingCash).toBe(2000);
+    expect(dto.expectedCashInDrawer).toBe(10158);
+  });
+
+  it('leaves opening cash and expected cash null when no cash fund was declared', () => {
+    const dto = CashierDailyReportMapper.toDto(makeRaw());
+
+    expect(dto.openingCash).toBeNull();
+    expect(dto.expectedCashInDrawer).toBeNull();
+  });
+
+  it('treats a zero cash fund as declared', () => {
+    const dto = CashierDailyReportMapper.toDto(makeRaw({ cashFund: { amount: '0.00' } }));
+
+    expect(dto.openingCash).toBe(0);
+    expect(dto.expectedCashInDrawer).toBe(8158);
+  });
+
   it('defaults every value when queries return nothing', () => {
     const dto = CashierDailyReportMapper.toDto(
       makeRaw({

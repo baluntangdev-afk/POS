@@ -28,6 +28,8 @@ export interface CashierXReadingRawInputs {
   tax: CashierTaxRawRow | undefined;
   vatExempt: CashierVatExemptRawRow | undefined;
   quantity: CashierQuantityRawRow | undefined;
+  /** Cashier's open cash fund (numeric string from pg), or null/undefined when none declared. */
+  cashFund?: { amount: string | number } | null;
 }
 
 /**
@@ -51,6 +53,7 @@ export class CashierXReadingReportMapper {
     const completedTransactions = toDecimalNumber(raw.salesTotals?.completedTransactions, 0);
     const voidedTransactions = toDecimalNumber(raw.voided?.voidedTransactions, 0);
     const cashCollected = salesByPaymentMethod.find((row) => row.name === 'Cash')?.amount ?? 0;
+    const openingCash = raw.cashFund != null ? toDecimalNumber(raw.cashFund.amount) : null;
 
     return {
       id,
@@ -72,6 +75,8 @@ export class CashierXReadingReportMapper {
       vatAmount: toDecimalNumber(raw.tax?.vatAmount),
       vatExemptSales: toDecimalNumber(raw.vatExempt?.vatExemptSales),
       cashCollected,
+      openingCash,
+      expectedCashInDrawer: openingCash != null ? toDecimalNumber(openingCash + cashCollected) : null,
       averageSale: toDecimalNumber(raw.salesTotals?.averageSale),
       highestSale: toDecimalNumber(raw.salesTotals?.highestSale),
       lowestSale: toDecimalNumber(raw.salesTotals?.lowestSale),

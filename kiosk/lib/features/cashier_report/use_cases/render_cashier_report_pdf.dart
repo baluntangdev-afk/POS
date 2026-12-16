@@ -89,7 +89,17 @@ class RenderCashierReportPdf {
       b.divider();
 
       b.text('CASH COLLECTED', bold: true, center: false);
+      if (report.openingCash != null) {
+        b.row('Opening Cash (Fund)', _moneyFormat.format(report.openingCash!));
+      }
       b.row('Cash Collected', _moneyFormat.format(report.cashCollected), bold: true);
+      if (report.expectedCashInDrawer != null) {
+        b.row(
+          'Expected Cash in Drawer',
+          _moneyFormat.format(report.expectedCashInDrawer!),
+          bold: true,
+        );
+      }
       b.divider();
 
       b.text('OTHER SUMMARY', bold: true, center: false);

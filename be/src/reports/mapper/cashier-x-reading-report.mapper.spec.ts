@@ -70,6 +70,20 @@ describe('CashierXReadingReportMapper', () => {
     expect(dto.cashCollected).toBe(19050);
   });
 
+  it('reports opening cash and expected cash in drawer when a cash fund was declared', () => {
+    const dto = CashierXReadingReportMapper.toDto(makeRaw({ cashFund: { amount: '2000.00' } }));
+
+    expect(dto.openingCash).toBe(2000);
+    expect(dto.expectedCashInDrawer).toBe(21050);
+  });
+
+  it('leaves opening cash and expected cash null when no cash fund was declared', () => {
+    const dto = CashierXReadingReportMapper.toDto(makeRaw());
+
+    expect(dto.openingCash).toBeNull();
+    expect(dto.expectedCashInDrawer).toBeNull();
+  });
+
   it('defaults every value and nulls the period when queries return nothing', () => {
     const dto = CashierXReadingReportMapper.toDto(
       makeRaw({

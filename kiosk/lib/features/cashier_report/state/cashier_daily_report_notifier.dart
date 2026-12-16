@@ -9,7 +9,6 @@ import '../../../data/backend_api/sources/pos_terminals_api.dart';
 import '../../../services/device/device_serial_number.dart';
 import '../../../services/history/history_archive_service.dart';
 import '../../../services/printer/win32_printer.dart';
-import '../../cash_fund/state/cash_fund_notifier.dart';
 import '../entities/cashier_daily_report.dart';
 import '../repositories/cashier_report_repository.dart';
 import '../use_cases/encode_esc_pos_cashier_daily_report.dart';
@@ -47,9 +46,6 @@ class CashierDailyReportNotifier extends Notifier<AsyncValue<CashierDailyReport?
     final repository = ref.read(cashierReportRepositoryProvider);
     final closed = await repository.closeDailyReport();
     state = AsyncValue.data(closed);
-    // Closing the daily report ends the shift on the backend; refresh so the menu
-    // asks for a new cash fund.
-    ref.invalidate(cashFundProvider);
     await printReport(closed);
   }
 

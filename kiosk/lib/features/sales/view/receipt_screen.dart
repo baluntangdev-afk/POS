@@ -899,22 +899,6 @@ class _PaymentView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.responsive;
-    if (payment case SplitPayment(:final parts)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'SPLIT PAYMENT',
-            style: TextStyle(
-              fontSize: r.value<double>(kiosk: 14, tablet: 14, phone: 12),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const Gap(2),
-          for (final part in parts) _PaymentView(payment: part),
-        ],
-      );
-    }
     if (payment case CashPayment(:final cashReceived, :final change)) {
       return Column(
         children: [

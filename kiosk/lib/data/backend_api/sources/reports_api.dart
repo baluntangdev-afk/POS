@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../api_clients.dart';
-import '../schemas/cash_fund_status_dto.dart';
 import '../schemas/cashier_daily_report_dto.dart';
 import '../schemas/cashier_x_reading_dto.dart';
 import '../schemas/exportable_report_dto.dart';
@@ -130,20 +129,6 @@ class ReportsApi {
       '/api/v1/reports/mark-exported',
       data: {'date': dateStr},
     );
-  }
-
-  Future<CashFundStatusDto> getCashierCashFund() async {
-    final response = await _httpClient.get<dynamic>(
-        '/api/v1/reports/cashier-cash-fund/current');
-    return CashFundStatusDto.fromJson(jsonEncode(response.data));
-  }
-
-  Future<CashFundStatusDto> openCashierCashFund(double amount) async {
-    final response = await _httpClient.post<dynamic>(
-      '/api/v1/reports/cashier-cash-fund',
-      data: {'amount': amount},
-    );
-    return CashFundStatusDto.fromJson(jsonEncode(response.data));
   }
 
   Future<CashierXReadingDto> getCashierXReading() async {

@@ -10,7 +10,6 @@ environment:
 dependencies:
   cached_network_image: ^3.4.1
   collection: ^1.19.1
-  crypto: ^3.0.6
   cupertino_icons: ^1.0.8
   dart_mappable: ^4.6.1
   decimal: ^3.2.4
@@ -38,8 +37,6 @@ dependencies:
   json_annotation: ^4.9.0
   mime: ^2.0.0
   multicast_dns: ^0.3.3
-  package_info_plus: ^8.3.0
-  path_provider: ^2.1.5
   pdf: ^3.11.1
   permission_handler: ^11.0.0
   screen_retriever: ^0.2.0

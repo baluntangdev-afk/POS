@@ -30,7 +30,6 @@ import type {
   CashierVatExemptRawRow,
 } from '../reports.interface';
 import { ReportClosedEvent, ReportEvents } from '../events/report-closed.event';
-import { CashierCashFundService } from './cashier-cash-fund.service';
 
 /**
  * Cashier daily report: the logged-in cashier's own completed transactions today, summarized
@@ -47,7 +46,6 @@ export class CashierDailyReportService extends BaseReportService<
     @InjectRepository(CashierDailyReport)
     private readonly cashierDailyReportRepository: Repository<CashierDailyReport>,
     private readonly eventEmitter: EventEmitter2,
-    private readonly cashFundService: CashierCashFundService,
   ) {
     super();
   }
@@ -89,9 +87,6 @@ export class CashierDailyReportService extends BaseReportService<
          WHERE created_by = $2 AND done_daily_report = false AND so_date <= $3`,
         [report.id, causer.id, requestTime],
       );
-
-      // Closing the daily report ends the shift: the cashier must declare a new cash fund next time.
-      await this.cashFundService.closeForDailyReport(causer.id, report.id, requestTime, manager);
 
       return { ...dto, id: report.id };
     });
@@ -149,7 +144,6 @@ export class CashierDailyReportService extends BaseReportService<
       productRows,
       cashSales,
       cashLedgerRows,
-      cashFund,
     ] = await Promise.all([
       manager.findOne(User, { where: { id: userId }, relations: ['posTerminal'] }),
       this.getSalesTotals(userId, requestTime, manager),
@@ -159,7 +153,6 @@ export class CashierDailyReportService extends BaseReportService<
       this.getSalesByProduct(userId, requestTime, manager),
       this.getCashSales(userId, requestTime, manager),
       this.getCashLedgerEntries(userId, requestTime, manager),
-      this.cashFundService.findOpen(userId, manager),
     ]);
 
     if (currentUser == null) {
@@ -175,7 +168,6 @@ export class CashierDailyReportService extends BaseReportService<
       productRows,
       cashSales,
       cashLedgerRows,
-      cashFund,
     };
     return CashierDailyReportMapper.toDto(raw);
   }

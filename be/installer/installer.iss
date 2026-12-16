@@ -211,11 +211,6 @@ Filename: "{cmd}"; Parameters: "/c ""{app}\scripts\register-backup-task.bat"" ""
 ; Step 4 — Offer to launch the kiosk
 Filename: "{app}\{#KioskExe}"; Description: "Launch {#MyAppName} now"; Flags: nowait postinstall skipifsilent
 
-; Step 4b — In-app auto-update runs this installer silently (/VERYSILENT). The
-;           postinstall entry above is skipped in silent mode, so relaunch the
-;           kiosk here as the logged-in user instead.
-Filename: "{app}\{#KioskExe}"; Flags: nowait runasoriginaluser; Check: WizardSilent
-
 [UninstallRun]
 Filename: "{cmd}"; Parameters: "/c ""{app}\scripts\uninstall-services.bat"" ""{app}"""; WorkingDir: "{app}"; Flags: runhidden waituntilterminated
 
@@ -279,32 +274,6 @@ begin
   Sleep(1000);
 end;
 
-// Reads kiosk.no from the settings.txt written by a previous install so an
-// upgrade (especially a silent one from the in-app updater) keeps this
-// terminal's number instead of resetting it to 1.
-function ExistingKioskNo(): String;
-var
-  Lines: TArrayOfString;
-  i: Integer;
-  Line: String;
-begin
-  Result := '1';
-  if LoadStringsFromFile('C:\POSKiosk\settings.txt', Lines) then
-  begin
-    for i := 0 to GetArrayLength(Lines) - 1 do
-    begin
-      Line := Trim(Lines[i]);
-      if Pos('kiosk.no=', Line) = 1 then
-      begin
-        Line := Trim(Copy(Line, Length('kiosk.no=') + 1, MaxInt));
-        if StrToIntDef(Line, 0) > 0 then
-          Result := Line;
-        Exit;
-      end;
-    end;
-  end;
-end;
-
 procedure InitializeWizard;
 begin
   KioskNoPage := CreateInputQueryPage(
@@ -315,7 +284,7 @@ begin
     'It appears in all sales order numbers generated here, e.g. SO-001-2026-0001.'
   );
   KioskNoPage.Add('Kiosk Number:', False);
-  KioskNoPage.Values[0] := ExistingKioskNo();
+  KioskNoPage.Values[0] := '1';
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

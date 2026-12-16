@@ -102,7 +102,9 @@ class EncodeEscPosReceipt {
       ]);
 
       // Cashier
-      bytes += generator.text('Cashier: ${cashier.id} - ${sanitizeForPrinter(cashier.fullName)}');
+      bytes += generator.text(
+        'Cashier: ${cashier.id} - ${sanitizeForPrinter(cashier.fullName)}',
+      );
 
       // Separator (*)
       bytes += generator.text(
@@ -143,8 +145,7 @@ class EncodeEscPosReceipt {
               styles: PosStyles(reverse: isFullyRefunded),
             ),
             PosColumn(
-              text:
-                  item.isMain || item.grossAmount > Decimal.zero ? item.grossAmount.withCommas : '',
+              text: item.isMain || item.grossAmount > Decimal.zero ? item.grossAmount.withCommas : '',
               width: 4,
               styles: PosStyles(align: PosAlign.right, reverse: isFullyRefunded),
             ),
@@ -156,8 +157,9 @@ class EncodeEscPosReceipt {
           }
 
           if (item.isMain && item.discountBeneficiaryName != null) {
-            final discountLabel =
-                item.discountCode.isNotEmpty ? item.discountCode : 'Senior Citizen / PWD';
+            final discountLabel = item.discountCode.isNotEmpty
+                ? item.discountCode
+                : 'Senior Citizen / PWD';
             bytes += generator.text(
               sanitizeForPrinter(
                 '  LESS: $discountLabel - ${item.discountBeneficiaryName} (${item.discountBeneficiaryIdNumber})',
@@ -292,11 +294,7 @@ class EncodeEscPosReceipt {
           PosColumn(
             text: 'Net Total',
             width: 6,
-            styles: const PosStyles(
-              height: PosTextSize.size2,
-              width: PosTextSize.size2,
-              bold: true,
-            ),
+            styles: const PosStyles(height: PosTextSize.size2, width: PosTextSize.size2, bold: true),
           ),
           PosColumn(
             text: receipt.netTotalAmount.withCommas,
@@ -327,66 +325,59 @@ class EncodeEscPosReceipt {
       }
 
       // Payment Method & Received Amount
-      void addPaymentLines(Payment payment) {
-        switch (payment) {
-          case SplitPayment(:final parts):
-            bytes += generator.text('SPLIT PAYMENT', styles: const PosStyles(bold: true));
-            parts.forEach(addPaymentLines);
-          case CashPayment(:final cashReceived, :final change):
-            bytes += generator.row([
-              PosColumn(text: 'Cash', width: 6),
-              PosColumn(
-                text: cashReceived.withCommas,
-                width: 6,
-                styles: const PosStyles(align: PosAlign.right),
-              ),
-            ]);
-            // Change
-            bytes += generator.row([
-              PosColumn(text: 'Change', width: 6),
-              PosColumn(
-                text: change.withCommas,
-                width: 6,
-                styles: const PosStyles(align: PosAlign.right),
-              ),
-            ]);
-          case CardPayment(
-            :final cardType,
-            :final cardNumber,
-            :final paidAmount,
-            :final referenceNumber,
-          ):
-            bytes += generator.row([
-              PosColumn(text: sanitizeForPrinter('$cardType ($cardNumber)'), width: 6),
-              PosColumn(
-                text: paidAmount.withCommas,
-                width: 6,
-                styles: const PosStyles(align: PosAlign.right),
-              ),
-            ]);
-            bytes += generator.text(
-              'Ref: ${sanitizeForPrinter(referenceNumber)}',
-              styles: const PosStyles(align: PosAlign.center),
-            );
-          case QRPayment(:final walletProvider, :final paidAmount, :final referenceNumber):
-            bytes += generator.row([
-              PosColumn(text: sanitizeForPrinter(walletProvider), width: 6),
-              PosColumn(
-                text: paidAmount.withCommas,
-                width: 6,
-                styles: const PosStyles(align: PosAlign.right),
-              ),
-            ]);
-            bytes += generator.text(
-              'Ref: ${sanitizeForPrinter(referenceNumber)}',
-              styles: const PosStyles(align: PosAlign.center),
-            );
-          case ZeroPayment():
-            bytes += generator.row([PosColumn(text: 'ZERO PAYMENT', width: 12)]);
-        }
+      switch (payment) {
+        case CashPayment(:final cashReceived, :final change):
+          bytes += generator.row([
+            PosColumn(text: 'Cash', width: 6),
+            PosColumn(
+              text: cashReceived.withCommas,
+              width: 6,
+              styles: const PosStyles(align: PosAlign.right),
+            ),
+          ]);
+          // Change
+          bytes += generator.row([
+            PosColumn(text: 'Change', width: 6),
+            PosColumn(
+              text: change.withCommas,
+              width: 6,
+              styles: const PosStyles(align: PosAlign.right),
+            ),
+          ]);
+        case CardPayment(
+          :final cardType,
+          :final cardNumber,
+          :final paidAmount,
+          :final referenceNumber,
+        ):
+          bytes += generator.row([
+            PosColumn(text: sanitizeForPrinter('$cardType ($cardNumber)'), width: 6),
+            PosColumn(
+              text: paidAmount.withCommas,
+              width: 6,
+              styles: const PosStyles(align: PosAlign.right),
+            ),
+          ]);
+          bytes += generator.text(
+            'Ref: ${sanitizeForPrinter(referenceNumber)}',
+            styles: const PosStyles(align: PosAlign.center),
+          );
+        case QRPayment(:final walletProvider, :final paidAmount, :final referenceNumber):
+          bytes += generator.row([
+            PosColumn(text: sanitizeForPrinter(walletProvider), width: 6),
+            PosColumn(
+              text: paidAmount.withCommas,
+              width: 6,
+              styles: const PosStyles(align: PosAlign.right),
+            ),
+          ]);
+          bytes += generator.text(
+            'Ref: ${sanitizeForPrinter(referenceNumber)}',
+            styles: const PosStyles(align: PosAlign.center),
+          );
+        case ZeroPayment():
+          bytes += generator.row([PosColumn(text: 'ZERO PAYMENT', width: 12)]);
       }
-
-      addPaymentLines(payment);
 
       // Footer
       bytes += generator.feed(2);
@@ -415,7 +406,7 @@ class EncodeEscPosReceipt {
 // preview.
 class _CategoryGroup {
   const _CategoryGroup({required String? category, required this.items})
-    : category = category ?? 'Other';
+      : category = category ?? 'Other';
 
   final String category;
   final List<ReceiptItem> items;

@@ -45,8 +45,6 @@ class CashierDailyReportDto with CashierDailyReportDtoMappable {
     required this.cashSalesCount,
     required this.salesByProduct,
     required this.cashLedger,
-    this.openingCash,
-    this.expectedCashInDrawer,
   });
 
   final String? id;
@@ -64,11 +62,6 @@ class CashierDailyReportDto with CashierDailyReportDtoMappable {
   final int transactionCount;
   final int totalQuantity;
   final double totalCashSales;
-
-  /// Cash fund declared before the shift; null when none was declared (and on
-  /// snapshots closed before this field existed).
-  final double? openingCash;
-  final double? expectedCashInDrawer;
   final int cashSalesCount;
   final List<ProductSalesLineDto> salesByProduct;
   final List<CashLedgerEntryDto> cashLedger;

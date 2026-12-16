@@ -81,16 +81,11 @@ $beJob = Start-Job -Name "Backend" -ScriptBlock {
     npm run build:sea 2>&1
 } -ArgumentList $BeDir
 
-# The in-app updater compares this build number with version_code in the update
-# manifest, so it must be stamped into the app (same formula as build-update-package.ps1).
-$verParts    = $currentVersion.Split('.')
-$versionCode = [int]$verParts[0] * 10000 + [int]$verParts[1] * 100 + [int]$verParts[2]
-
 $flutterJob = Start-Job -Name "Flutter" -ScriptBlock {
-    param($dir, $name, $code)
+    param($dir)
     Set-Location $dir
-    flutter build windows --build-name $name --build-number $code 2>&1
-} -ArgumentList $KioskDir, $currentVersion, $versionCode
+    flutter build windows 2>&1
+} -ArgumentList $KioskDir
 
 # Stream progress while waiting
 $done = @{}

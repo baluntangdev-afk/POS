@@ -85,19 +85,8 @@ class EncodeEscPosCashierDailyReport {
       bytes += _divider(generator);
 
       bytes += _sectionHeader(generator, 'CASH SALES');
-      if (report.openingCash != null) {
-        bytes += _amountRow(generator, 'Opening Cash (Fund)', report.openingCash!);
-      }
       bytes += _amountRow(generator, 'Total Cash Sales', report.totalCashSales);
       bytes += _countRow(generator, 'No. Cash Sales', report.cashSalesCount);
-      if (report.expectedCashInDrawer != null) {
-        bytes += _amountRow(
-          generator,
-          'Expected Cash in Drawer',
-          report.expectedCashInDrawer!,
-          bold: true,
-        );
-      }
       bytes += _divider(generator);
 
       bytes += _sectionHeader(generator, 'SALES BY PRODUCT');

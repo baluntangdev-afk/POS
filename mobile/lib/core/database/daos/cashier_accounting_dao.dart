@@ -16,6 +16,38 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
   // ── Cash fund (beginning balance) ──────────────────────────────────────────
 
   /// The cashier's cash fund that has not been closed by a Daily Report yet.
+  /// Cash funds whose shift overlaps `[from, to]`, oldest first, with the
+  /// cashier's name.
+  Future<List<({CashierCashFundsTableData fund, String cashierName})>> getCashFundsOverlapping(
+    DateTime from,
+    DateTime to,
+  ) async {
+    final rows = await customSelect(
+      'SELECT f.*, COALESCE(u.name, \'\') AS cashier_name '
+      'FROM cashier_cash_funds f LEFT JOIN users u ON u.id = f.cashier_id '
+      'WHERE f.opened_at <= ? AND (f.closed_at IS NULL OR f.closed_at >= ?) '
+      'ORDER BY f.opened_at',
+      variables: [Variable.withDateTime(to), Variable.withDateTime(from)],
+      readsFrom: {cashierCashFundsTable},
+    ).get();
+    return [
+      for (final r in rows)
+        (
+          fund: cashierCashFundsTable.map(r.data),
+          cashierName: r.read<String>('cashier_name'),
+        ),
+    ];
+  }
+
+  /// Fixes the amount of [cashierId]'s open cash fund (a mistyped count).
+  /// Throws [StateError] when no fund is open.
+  Future<void> correctOpenCashFund({required int cashierId, required double amount}) async {
+    final updated = await (update(cashierCashFundsTable)
+          ..where((t) => t.cashierId.equals(cashierId) & t.closedAt.isNull()))
+        .write(CashierCashFundsTableCompanion(amount: Value(amount)));
+    if (updated == 0) throw StateError('No open cash fund to correct.');
+  }
+
   Future<CashierCashFundsTableData?> getOpenCashFund(int cashierId) =>
       (select(cashierCashFundsTable)
             ..where((t) => t.cashierId.equals(cashierId) & t.closedAt.isNull())

@@ -11,23 +11,29 @@ import '../state/cash_fund_notifier.dart';
 
 /// Blocking prompt for the cash fund (beginning balance): the cash counted in
 /// the drawer before the shift starts. Pops `true` once saved, `false` if the
-/// cashier backs out.
-Future<bool?> showCashFundDialog(BuildContext context) {
+/// cashier backs out. With [correcting] set, edits the open fund's amount.
+Future<bool?> showCashFundDialog(BuildContext context, {double? correcting}) {
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const CashFundDialog(),
+    builder: (_) => CashFundDialog(correcting: correcting),
   );
 }
 
 class CashFundDialog extends HookConsumerWidget {
-  const CashFundDialog({super.key});
+  const CashFundDialog({super.key, this.correcting});
+
+  /// Current amount of the open fund when fixing a mistyped count.
+  final double? correcting;
 
   static const _quickAmounts = [0, 500, 1000, 2000];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = useTextEditingController();
+    final editing = correcting != null;
+    final controller = useTextEditingController(
+      text: editing ? correcting!.toStringAsFixed(2) : '',
+    );
     final saving = useState(false);
     final error = useState<String?>(null);
 
@@ -41,7 +47,8 @@ class CashFundDialog extends HookConsumerWidget {
       saving.value = true;
       error.value = null;
       try {
-        await ref.read(cashFundProvider.notifier).open(amount);
+        final notifier = ref.read(cashFundProvider.notifier);
+        await (editing ? notifier.correct(amount) : notifier.open(amount));
         if (context.mounted) Navigator.of(context).pop(true);
       } catch (_) {
         error.value = 'Could not save the cash fund. Try again.';
@@ -52,16 +59,19 @@ class CashFundDialog extends HookConsumerWidget {
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('Start your shift'),
+        title: Text(editing ? 'Correct cash fund' : 'Start your shift'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Count the cash in your drawer and enter it as your cash fund '
-                '(beginning balance). It is shown on your X-Reading and Daily '
-                'Report.',
+                editing
+                    ? 'Enter the cash that was actually in the drawer when the '
+                        'shift started.'
+                    : 'Count the cash in your drawer and enter it as your cash fund '
+                        '(beginning balance). It is shown on your X-Reading and Daily '
+                        'Report.',
                 style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
               ),
               const Gap(AppSpacing.md),
@@ -103,7 +113,7 @@ class CashFundDialog extends HookConsumerWidget {
         actions: [
           TextButton(
             onPressed: saving.value ? null : () => Navigator.of(context).pop(false),
-            child: const Text('Not now'),
+            child: Text(editing ? 'Cancel' : 'Not now'),
           ),
           FilledButton(
             onPressed: saving.value ? null : submit,
@@ -113,7 +123,7 @@ class CashFundDialog extends HookConsumerWidget {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Start shift'),
+                : Text(editing ? 'Save' : 'Start shift'),
           ),
         ],
       ),

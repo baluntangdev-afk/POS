@@ -40,6 +40,19 @@ class CashFundNotifier extends AsyncNotifier<CashFund?> {
     ref.invalidateSelf();
     await future;
   }
+
+  /// Fixes a mistyped starting cash on the open fund.
+  Future<void> correct(double amount) async {
+    if (amount < 0) throw ArgumentError.value(amount, 'amount', 'must not be negative');
+    final auth = ref.read(authNotifierProvider);
+    if (auth is! AuthAuthenticated) throw StateError('Sign in before correcting a cash fund.');
+    await ref
+        .read(databaseProvider)
+        .cashierAccountingDao
+        .correctOpenCashFund(cashierId: auth.user.id, amount: amount);
+    ref.invalidateSelf();
+    await future;
+  }
 }
 
 final cashFundProvider =

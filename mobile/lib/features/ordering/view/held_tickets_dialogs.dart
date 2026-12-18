@@ -98,17 +98,21 @@ class _HeldTicketsSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tickets = ref.watch(heldTicketsProvider);
+    final tickets = ref.watch(visibleHeldTicketsProvider);
 
     Future<void> resume(HeldTicket ticket) async {
       final cart = ref.read(orderingProvider).value?.sale;
+      final fromTicket = ref.read(openHeldTicketProvider) != null;
       if (cart != null && cart.items.isNotEmpty) {
         final replace = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Replace current order?'),
-            content: const Text(
-              'The order on screen will be discarded. Save it first if you want to keep it.',
+            content: Text(
+              fromTicket
+                  ? 'The order on screen goes back to Saved tickets as it was saved. '
+                      'Save it first to keep any changes.'
+                  : 'The order on screen will be discarded. Save it first if you want to keep it.',
             ),
             actions: [
               TextButton(
@@ -125,7 +129,7 @@ class _HeldTicketsSheet extends ConsumerWidget {
         if (replace != true) return;
       }
       ref.read(orderingProvider.notifier).loadSale(ticket.toSale());
-      await ref.read(heldTicketsProvider.notifier).remove(ticket.id);
+      ref.read(heldTicketsProvider.notifier).resume(ticket);
       if (context.mounted) Navigator.of(context).pop();
     }
 

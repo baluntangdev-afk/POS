@@ -11,6 +11,9 @@ class TransactionExportRow {
   final String? voidReason;
   final List<String> paymentMethods;
 
+  /// Amount each tender in [paymentMethods] applied to the sale.
+  final List<double> paymentAmounts;
+
   const TransactionExportRow({
     required this.id,
     this.soNumber,
@@ -23,6 +26,7 @@ class TransactionExportRow {
     required this.refundedAmount,
     this.voidReason,
     required this.paymentMethods,
+    this.paymentAmounts = const [],
   });
 
   String get invoiceNumber => soNumber ?? '#${id.toString().padLeft(6, '0')}';

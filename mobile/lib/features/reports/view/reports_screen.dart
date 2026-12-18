@@ -3,6 +3,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../../core/csv/report_csv_exporter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -37,7 +38,7 @@ class ReportsScreen extends HookConsumerWidget {
             IconButton(
               onPressed: isExporting.value
                   ? null
-                  : () => _export(context, reportState.value, isExporting),
+                  : () => _export(context, ref, reportState.value, isExporting),
               icon: isExporting.value
                   ? const SizedBox(
                       width: 20,
@@ -134,13 +135,15 @@ class ReportsScreen extends HookConsumerWidget {
 
   Future<void> _export(
     BuildContext context,
+    WidgetRef ref,
     ReportData? report,
     ValueNotifier<bool> isExporting,
   ) async {
     if (report == null) return;
     isExporting.value = true;
     try {
-      final path = await ReportExportService.exportToCsv(report);
+      final funds = await ref.read(reportCsvExporterProvider).cashFunds(report.from, report.to);
+      final path = await ReportExportService.exportToCsv(report, cashFunds: funds);
       await ReportExportService.shareCsv(path);
     } catch (e) {
       if (context.mounted) {

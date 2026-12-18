@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/csv/report_csv_exporter.dart';
 import '../../../../core/services/print_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -15,6 +16,7 @@ import '../../../reports/entities/report_data.dart';
 import '../entities/daily_report_data.dart';
 import '../state/daily_report_notifier.dart';
 import 'daily_report_screen.dart';
+import '../../shared/export_csv_button.dart';
 
 class DailyReportHistoryScreen extends ConsumerWidget {
   const DailyReportHistoryScreen({super.key});
@@ -133,6 +135,13 @@ class DailyReportReprintScreen extends HookConsumerWidget {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
+          ExportCsvButton(
+            onExport: switch (rowAsync.value) {
+              final row? => () => ref.read(reportCsvExporterProvider).
+                  exportDailyReport(_toDailyReportData(row), cashierId: row.cashierId),
+              null => null,
+            },
+          ),
           IconButton(
             icon: isPrinting.value
                 ? const SizedBox(

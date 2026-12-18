@@ -20,6 +20,7 @@ import '../entities/line_item.dart';
 import '../entities/receipt.dart';
 import '../entities/sale.dart';
 import '../entities/sale_payment.dart';
+import '../state/held_tickets_notifier.dart';
 import '../state/ordering_notifier.dart';
 import 'cash_payment_sheet.dart';
 import 'reference_payment_sheet.dart';
@@ -93,6 +94,9 @@ class PaymentScreen extends HookConsumerWidget {
       isProcessing.value = true;
       try {
         final receipt = await pay(authState.user.id);
+        // The sale is saved; failing to tidy the saved ticket must not look
+        // like a failed payment.
+        ref.read(heldTicketsProvider.notifier).finishOpen().ignore();
 
         ref.invalidate(transactionsProvider);
         ref.invalidate(xReadingProvider);

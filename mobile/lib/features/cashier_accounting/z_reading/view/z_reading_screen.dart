@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/csv/report_csv_exporter.dart';
 import '../../../../core/services/print_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -14,6 +15,7 @@ import '../../../auth/state/auth_state.dart';
 import '../../../reports/view/report_preview_widgets.dart';
 import '../../../transactions/view/refund_auth_dialog.dart';
 import '../../shared/confirm_close_reading.dart';
+import '../../shared/export_csv_button.dart';
 import '../entities/z_reading_data.dart';
 import '../state/z_reading_notifier.dart';
 
@@ -94,6 +96,11 @@ class ZReadingScreen extends HookConsumerWidget {
             icon: const Icon(Icons.history_rounded),
             tooltip: 'History',
             onPressed: () => context.push('/cashier-accounting/z-reading/history'),
+          ),
+          ExportCsvButton(
+            onExport: dataAsync.value == null
+                ? null
+                : () => ref.read(reportCsvExporterProvider).exportZReading(dataAsync.value!),
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),

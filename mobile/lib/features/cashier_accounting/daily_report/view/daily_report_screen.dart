@@ -5,12 +5,16 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/csv/report_csv_exporter.dart';
 import '../../../../core/services/print_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../reports/view/report_preview_widgets.dart';
+import '../../../auth/state/auth_providers.dart';
+import '../../../auth/state/auth_state.dart';
 import '../../shared/confirm_close_reading.dart';
+import '../../shared/export_csv_button.dart';
 import '../entities/daily_report_data.dart';
 import '../state/daily_report_notifier.dart';
 
@@ -71,6 +75,17 @@ class DailyReportScreen extends HookConsumerWidget {
             icon: const Icon(Icons.history_rounded),
             tooltip: 'History',
             onPressed: () => context.push('/cashier-accounting/daily-report/history'),
+          ),
+          ExportCsvButton(
+            onExport: dataAsync.value == null
+                ? null
+                : () {
+                    final auth = ref.read(authNotifierProvider);
+                    return ref.read(reportCsvExporterProvider).exportDailyReport(
+                          dataAsync.value!,
+                          cashierId: auth is AuthAuthenticated ? auth.user.id : null,
+                        );
+                  },
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded),

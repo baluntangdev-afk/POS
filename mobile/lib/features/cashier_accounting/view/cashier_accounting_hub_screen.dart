@@ -15,6 +15,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/state/auth_providers.dart';
 import '../../auth/state/auth_state.dart';
+import '../../cash_fund/state/cash_fund_notifier.dart';
+import '../../cash_fund/view/cash_fund_dialog.dart';
+import '../../transactions/view/refund_auth_dialog.dart';
 import '../shared/report_email_recipients_dialog.dart';
 import '../state/end_of_day_provider.dart';
 
@@ -101,6 +104,8 @@ class CashierAccountingHubScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(AppSpacing.lg),
           children: [
             const _EndOfDayCard(),
+            const Gap(AppSpacing.md),
+            const _CashFundCard(),
             for (final tile in tiles) ...[
               const Gap(AppSpacing.md),
               _HubCard(tile: tile),
@@ -389,6 +394,79 @@ class _HubCard extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The signed-in cashier's cash fund, with a way to fix a mistyped amount.
+class _CashFundCard extends ConsumerWidget {
+  const _CashFundCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fund = ref.watch(cashFundProvider).value;
+    final auth = ref.watch(authNotifierProvider);
+    final isManager = auth is AuthAuthenticated && auth.user.isAdminOrSupervisor;
+
+    Future<void> correct(CashFund open) async {
+      // Changing the starting cash changes the expected drawer, so cashiers
+      // need a supervisor to sign off.
+      if (!isManager) {
+        final authorized = await showDialog<RefundAuthResult>(
+          context: context,
+          builder: (_) => const RefundAuthDialog(
+            title: 'Authorize cash fund correction',
+            message: 'Enter a supervisor or admin PIN to change the starting cash.',
+          ),
+        );
+        if (authorized == null || !context.mounted) return;
+      }
+      final saved = await showCashFundDialog(context, correcting: open.amount);
+      if (saved == true && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cash fund updated')),
+        );
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Cash fund', style: AppTextStyles.headingSm),
+                Text(
+                  fund == null
+                      ? 'No cash fund open. You will be asked for it on your next order.'
+                      : 'PHP ${fund.amount.toStringAsFixed(2)} since '
+                          '${DateFormat('MMM d, h:mm a').format(fund.openedAt.toLocal())}',
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (fund != null)
+            TextButton(
+              onPressed: () => correct(fund),
+              child: const Text('Correct'),
+            ),
+        ],
       ),
     );
   }

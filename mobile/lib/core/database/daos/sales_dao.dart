@@ -1401,13 +1401,14 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
 
     final refundedByIds = await _refundedAmountsBySaleIds(saleIds);
 
-    final paymentsByIds = <int, List<String>>{};
+    final paymentsByIds = <int, List<PaymentsTableData>>{};
     if (saleIds.isNotEmpty) {
       final payments = await (select(paymentsTable)
-            ..where((t) => t.saleId.isIn(saleIds)))
+            ..where((t) => t.saleId.isIn(saleIds))
+            ..orderBy([(t) => OrderingTerm.asc(t.id)]))
           .get();
       for (final p in payments) {
-        paymentsByIds.putIfAbsent(p.saleId, () => []).add(p.method);
+        paymentsByIds.putIfAbsent(p.saleId, () => []).add(p);
       }
     }
 
@@ -1425,7 +1426,8 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
         type: sale.type,
         refundedAmount: refundedByIds[sale.id] ?? 0,
         voidReason: sale.voidReason,
-        paymentMethods: paymentsByIds[sale.id] ?? [],
+        paymentMethods: [for (final p in paymentsByIds[sale.id] ?? const <PaymentsTableData>[]) p.method],
+        paymentAmounts: [for (final p in paymentsByIds[sale.id] ?? const <PaymentsTableData>[]) p.amount],
       );
     }).toList();
   }

@@ -6,25 +6,29 @@ import 'package:media_store_plus/media_store_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../database/daos/cashier_accounting_dao.dart';
 import '../database/daos/sales_dao.dart';
 import '../providers/database_provider.dart';
 import '../../features/cashier_accounting/daily_report/entities/daily_report_data.dart';
 import '../../features/cashier_accounting/x_reading/entities/x_reading_data.dart';
 import '../../features/cashier_accounting/z_reading/entities/z_reading_data.dart';
+import 'cash_fund_export_row.dart';
 import 'report_csv_builder.dart';
 
 final reportCsvExporterProvider = Provider<ReportCsvExporter>((ref) {
-  return ReportCsvExporter(ref.watch(databaseProvider).salesDao);
+  final db = ref.watch(databaseProvider);
+  return ReportCsvExporter(db.salesDao, db.cashierAccountingDao);
 });
 
 class ReportCsvExporter {
-  ReportCsvExporter(this._salesDao);
+  ReportCsvExporter(this._salesDao, this._accountingDao);
 
   final SalesDao _salesDao;
+  final CashierAccountingDao _accountingDao;
 
   Future<String> exportXReading(XReadingData data, {int? cashierId}) async {
     final txns = await _salesDao.getTransactionsForExport(
-      from: data.periodStart!,
+      from: data.periodStart ?? data.periodEnd,
       to: data.periodEnd,
       cashierId: cashierId,
     );
@@ -36,20 +40,22 @@ class ReportCsvExporter {
   }
 
   Future<String> exportZReading(ZReadingData data) async {
+    final from = data.periodStart ?? data.periodEnd;
     final txns = await _salesDao.getTransactionsForExport(
-      from: data.periodStart!,
+      from: from,
       to: data.periodEnd,
     );
     final saleIds = txns.map((t) => t.id).toList();
     final items = await _salesDao.getSaleItemsForExport(saleIds);
-    final csv = ReportCsvBuilder.buildZReading(data, txns, items);
+    final funds = await cashFunds(from, data.periodEnd);
+    final csv = ReportCsvBuilder.buildZReading(data, txns, items, cashFunds: funds);
     final filename = _filename('zreading', data.generatedAt, 'store');
     return _saveAsCsv(csv, filename);
   }
 
   Future<String> exportDailyReport(DailyReportData data, {int? cashierId}) async {
     final txns = await _salesDao.getTransactionsForExport(
-      from: data.periodStart!,
+      from: data.periodStart ?? data.periodEnd,
       to: data.periodEnd,
       cashierId: cashierId,
     );
@@ -59,6 +65,28 @@ class ReportCsvExporter {
     final filename =
         _filename('dailyreport', data.generatedAt, _cashierSlug(data.cashierName));
     return _saveAsCsv(csv, filename);
+  }
+
+  /// Every cashier shift overlapping `[from, to]` with its drawer totals.
+  Future<List<CashFundExportRow>> cashFunds(DateTime from, DateTime to) async {
+    final now = DateTime.now();
+    final rows = <CashFundExportRow>[];
+    for (final f in await _accountingDao.getCashFundsOverlapping(from, to)) {
+      final shift = await _salesDao.getShiftCashForCashier(
+        f.fund.openedAt,
+        f.fund.closedAt ?? now,
+        f.fund.cashierId,
+      );
+      rows.add(CashFundExportRow(
+        cashierName: f.cashierName,
+        openedAt: f.fund.openedAt,
+        closedAt: f.fund.closedAt,
+        startingCash: f.fund.amount,
+        cashSales: shift.cashSales,
+        cashRefunds: shift.cashRefunds,
+      ));
+    }
+    return rows;
   }
 
   Future<String> _buildTransactionsCsv(DateTime from, DateTime to) async {
@@ -71,6 +99,7 @@ class ReportCsvExporter {
       generatedAt: DateTime.now(),
       txns: txns,
       items: items,
+      cashFunds: await cashFunds(from, to),
     );
   }
 
@@ -93,7 +122,6 @@ class ReportCsvExporter {
     final csv = await _buildTransactionsCsv(from, to);
     return _writeTempCsv(csv, _transactionsFilename(from, to));
   }
-
   Future<File> _writeTempCsv(String csvString, String filename) async {
     final bytes = utf8.encode(csvString);
     final tmp = await getTemporaryDirectory();

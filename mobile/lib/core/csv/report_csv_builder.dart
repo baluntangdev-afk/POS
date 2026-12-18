@@ -4,6 +4,7 @@ import '../../features/cashier_accounting/daily_report/entities/daily_report_dat
 import '../../features/cashier_accounting/x_reading/entities/x_reading_data.dart';
 import '../../features/cashier_accounting/z_reading/entities/z_reading_data.dart';
 import '../../features/reports/entities/report_data.dart';
+import 'cash_fund_export_row.dart';
 import 'transaction_export_row.dart';
 import 'sale_item_export_row.dart';
 
@@ -31,6 +32,7 @@ abstract final class ReportCsvBuilder {
       'VAT Amount': _moneyFmt.format(d.vatAmount),
       'VAT Exempt Sales': _moneyFmt.format(d.vatExemptSales),
       'Cash Collected': _moneyFmt.format(d.cashCollected),
+      ..._drawerFields(d.startingCash, d.shiftCashSales, d.cashRefunds, d.expectedCashInDrawer),
     });
     buf.writeln();
     _writePaymentBreakdown(buf, d.paymentBreakdown);
@@ -41,7 +43,12 @@ abstract final class ReportCsvBuilder {
     return buf.toString();
   }
 
-  static String buildZReading(ZReadingData d, List<TransactionExportRow> txns, List<SaleItemExportRow> items) {
+  static String buildZReading(
+    ZReadingData d,
+    List<TransactionExportRow> txns,
+    List<SaleItemExportRow> items, {
+    List<CashFundExportRow> cashFunds = const [],
+  }) {
     final buf = StringBuffer();
     _writeHeader(buf, {
       'Report Type': 'Z-Reading',
@@ -60,6 +67,9 @@ abstract final class ReportCsvBuilder {
       'VAT Amount': _moneyFmt.format(d.vatAmount),
       'VAT Exempt Sales': _moneyFmt.format(d.vatExemptSales),
       'Cash Collected': _moneyFmt.format(d.cashCollected),
+      'Beginning Balance': _moneyFmt.format(d.beginningBalance),
+      'Ending Balance': _moneyFmt.format(d.endingBalance),
+      'Total Cash Funds': _moneyFmt.format(cashFunds.fold(0.0, (s, f) => s + f.startingCash)),
     });
     // Z-Reading cashier breakdown appended to Section 1
     buf.writeln();
@@ -68,6 +78,8 @@ abstract final class ReportCsvBuilder {
     for (final c in d.salesByCashier) {
       buf.writeln('${_esc(c.cashierName)},${_moneyFmt.format(c.total)},${c.transactionCount}');
     }
+    buf.writeln();
+    _writeCashFunds(buf, cashFunds);
     buf.writeln();
     _writePaymentBreakdown(buf, d.paymentBreakdown);
     buf.writeln();
@@ -88,17 +100,15 @@ abstract final class ReportCsvBuilder {
       'Generated At': _fmtDateTime(d.generatedAt),
       'Total Sales': _moneyFmt.format(d.grossSales),
       'Total Transactions': '${d.transactionCount}',
-      'Completed': '${d.transactionCount}',
-      'Voided': '0',
-      'Refunded': '0',
-      'Total Discounts': '0.00',
+      'Items Sold': '${d.totalQtySold}',
       'Vatable Sales': _moneyFmt.format(d.vatableSales),
       'VAT Amount': _moneyFmt.format(d.vatAmount),
       'VAT Exempt Sales': _moneyFmt.format(d.vatExemptSales),
+      'Net of Tax': _moneyFmt.format(d.netOfTax),
       'Cash Collected': _moneyFmt.format(d.cashSalesTotal),
+      'Cash Sales Count': '${d.cashSalesCount}',
+      ..._drawerFields(d.startingCash, d.shiftCashSales, d.cashRefunds, d.expectedCashInDrawer),
     });
-    buf.writeln();
-    buf.writeln('Payment Method,Amount,Count');
     buf.writeln();
     _writeTransactions(buf, txns);
     buf.writeln();
@@ -112,6 +122,7 @@ abstract final class ReportCsvBuilder {
     required DateTime generatedAt,
     required List<TransactionExportRow> txns,
     required List<SaleItemExportRow> items,
+    List<CashFundExportRow> cashFunds = const [],
   }) {
     final buf = StringBuffer();
 
@@ -133,7 +144,10 @@ abstract final class ReportCsvBuilder {
       'Total Discounts': _moneyFmt.format(sum((t) => t.discount)),
       'Total Refunded': _moneyFmt.format(sum((t) => t.refundedAmount)),
       'Net Total': _moneyFmt.format(sum((t) => t.netTotal)),
+      'Total Cash Funds': _moneyFmt.format(cashFunds.fold(0.0, (s, f) => s + f.startingCash)),
     });
+    buf.writeln();
+    _writeCashFunds(buf, cashFunds);
     buf.writeln();
     _writeTransactions(buf, txns);
     buf.writeln();
@@ -145,6 +159,36 @@ abstract final class ReportCsvBuilder {
     buf.writeln('Field,Value');
     for (final entry in fields.entries) {
       buf.writeln('${_esc(entry.key)},${_esc(entry.value)}');
+    }
+  }
+
+  static Map<String, String> _drawerFields(
+    double startingCash,
+    double shiftCashSales,
+    double cashRefunds,
+    double expected,
+  ) =>
+      {
+        'Starting Cash (Cash Fund)': _moneyFmt.format(startingCash),
+        'Shift Cash Sales': _moneyFmt.format(shiftCashSales),
+        'Cash Refunds': _moneyFmt.format(cashRefunds),
+        'Expected Cash in Drawer': _moneyFmt.format(expected),
+      };
+
+  static void _writeCashFunds(StringBuffer buf, List<CashFundExportRow> funds) {
+    buf.writeln('Cash Funds');
+    buf.writeln(
+        'Cashier,Opened At,Closed At,Starting Cash,Cash Sales,Cash Refunds,Expected Cash in Drawer');
+    for (final f in funds) {
+      buf.writeln([
+        _esc(f.cashierName),
+        _fmtDateTime(f.openedAt),
+        f.closedAt == null ? 'Open' : _fmtDateTime(f.closedAt!),
+        _moneyFmt.format(f.startingCash),
+        _moneyFmt.format(f.cashSales),
+        _moneyFmt.format(f.cashRefunds),
+        _moneyFmt.format(f.expectedCashInDrawer),
+      ].join(','));
     }
   }
 
@@ -179,11 +223,16 @@ abstract final class ReportCsvBuilder {
 
   static void _writeTransactions(StringBuffer buf, List<TransactionExportRow> txns) {
     buf.writeln(
-        'Invoice No,Date,Time,Cashier,Type,Status,Payment Method,Gross Total,Discount,Refunded,Net Total,Void Reason');
+        'Invoice No,Date,Time,Cashier,Type,Status,Payment Method,Payment Details,Gross Total,Discount,Refunded,Net Total,Void Reason');
     final sorted = [...txns]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     for (final t in sorted) {
       final local = t.createdAt.toLocal();
       final methods = t.paymentMethods.map(_methodDisplay).join(', ');
+      final details = [
+        for (var i = 0; i < t.paymentMethods.length; i++)
+          '${_methodDisplay(t.paymentMethods[i])} '
+              '${i < t.paymentAmounts.length ? _moneyFmt.format(t.paymentAmounts[i]) : ''}'.trim(),
+      ].join(' + ');
       buf.writeln([
         _esc(t.invoiceNumber),
         _dateFmt.format(local),
@@ -192,6 +241,7 @@ abstract final class ReportCsvBuilder {
         _esc(t.displayType),
         _esc(t.displayStatus),
         _esc(methods),
+        _esc(details),
         _moneyFmt.format(t.total),
         _moneyFmt.format(t.discount),
         _moneyFmt.format(t.refundedAmount),

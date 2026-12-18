@@ -36,22 +36,55 @@ class HeldTicketStore {
 
 final heldTicketStoreProvider = Provider<HeldTicketStore>((ref) => const HeldTicketStore());
 
+/// The saved ticket currently loaded in the cart, if any. It stays saved until
+/// its sale is paid, cleared, or saved again, so a crash or restart mid-order
+/// never loses it.
+class OpenHeldTicketNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? id) => state = id;
+}
+
+final openHeldTicketProvider =
+    NotifierProvider<OpenHeldTicketNotifier, String?>(OpenHeldTicketNotifier.new);
+
 class HeldTicketsNotifier extends AsyncNotifier<List<HeldTicket>> {
   @override
   Future<List<HeldTicket>> build() => ref.watch(heldTicketStoreProvider).read();
 
-  /// Parks [sale]. Throws [StateError] when the cart is empty.
+  /// Parks [sale]. Throws [StateError] when the cart is empty. When the cart
+  /// came from a saved ticket, that ticket is replaced instead of duplicated.
   Future<HeldTicket> save(Sale sale, {String name = ''}) async {
     if (sale.items.isEmpty) throw StateError('Nothing to save: the order is empty.');
+    final replacing = ref.read(openHeldTicketProvider);
     final ticket = HeldTicket.fromSale(
       sale,
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: name,
     );
-    final next = [ticket, ...await future];
+    final next = [
+      ticket,
+      for (final t in await future)
+        if (t.id != replacing) t,
+    ];
     await ref.read(heldTicketStoreProvider).write(next);
     state = AsyncData(next);
+    ref.read(openHeldTicketProvider.notifier).set(null);
     return ticket;
+  }
+
+  /// Marks [ticket] as loaded into the cart; it is hidden from the list but
+  /// kept on disk until [finishOpen].
+  void resume(HeldTicket ticket) =>
+      ref.read(openHeldTicketProvider.notifier).set(ticket.id);
+
+  /// The order loaded from a saved ticket was paid or cleared: drop the ticket.
+  Future<void> finishOpen() async {
+    final id = ref.read(openHeldTicketProvider);
+    if (id == null) return;
+    ref.read(openHeldTicketProvider.notifier).set(null);
+    await remove(id);
   }
 
   Future<void> remove(String id) async {
@@ -66,3 +99,14 @@ class HeldTicketsNotifier extends AsyncNotifier<List<HeldTicket>> {
 
 final heldTicketsProvider =
     AsyncNotifierProvider<HeldTicketsNotifier, List<HeldTicket>>(HeldTicketsNotifier.new);
+
+/// Saved tickets to list, without the one currently loaded in the cart.
+final visibleHeldTicketsProvider = Provider<AsyncValue<List<HeldTicket>>>((ref) {
+  final openId = ref.watch(openHeldTicketProvider);
+  return ref.watch(heldTicketsProvider).whenData(
+        (tickets) => [
+          for (final t in tickets)
+            if (t.id != openId) t,
+        ],
+      );
+});

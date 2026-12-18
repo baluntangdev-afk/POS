@@ -101,6 +101,10 @@ void main() {
     );
     container.invalidate(cashFundProvider);
     expect((await container.read(cashFundProvider.future))!.amount, 1000);
+    // A mistyped count can be corrected while the fund is open.
+    await container.read(cashFundProvider.notifier).correct(1100);
+    expect((await container.read(cashFundProvider.future))!.amount, 1100);
+    await container.read(cashFundProvider.notifier).correct(1000);
     // A second open fund for the same cashier is refused.
     expect(
       () => db.cashierAccountingDao.openCashFund(cashierId: cashierId, amount: 5),

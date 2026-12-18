@@ -104,7 +104,7 @@ class _SavedTicketsButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(heldTicketsProvider.select((s) => s.value?.length ?? 0));
+    final count = ref.watch(visibleHeldTicketsProvider.select((s) => s.value?.length ?? 0));
     return IconButton(
       tooltip: 'Saved tickets',
       onPressed: () => showHeldTicketsSheet(context),
@@ -1223,6 +1223,7 @@ class _CartPanel extends HookConsumerWidget {
       if (ok != true) return;
       removed.value = null;
       ref.read(orderingProvider.notifier).clearCart();
+      await ref.read(heldTicketsProvider.notifier).finishOpen();
     }
 
     return Container(

@@ -23,6 +23,12 @@ class XReadingData {
   final double lowestSale;
   final double cashCollected;
 
+  /// Cash fund (beginning balance) the cashier declared for this shift.
+  final double startingCash;
+
+  /// Cash that should be in the drawer: starting cash plus cash collected.
+  double get expectedCashInDrawer => startingCash + cashCollected;
+
   const XReadingData({
     required this.id,
     required this.cashierName,
@@ -45,5 +51,6 @@ class XReadingData {
     required this.highestSale,
     required this.lowestSale,
     required this.cashCollected,
+    this.startingCash = 0,
   });
 }

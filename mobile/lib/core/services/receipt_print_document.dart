@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../features/ordering/entities/receipt.dart';
+import '../../features/ordering/entities/sale_payment.dart';
 
 enum PrintAlign { left, center, right }
 
@@ -294,35 +295,22 @@ abstract final class ReceiptPrintDocument {
     List<PrintInstruction> instructions,
     Receipt receipt,
   ) {
-    final payment = receipt.payment;
-    if (payment.method == 'cash') {
-      instructions.add(PrintText('Cash'));
+    for (final line in receiptPaymentLines(receipt.payments)) {
+      final label = line.isChange
+          ? 'Change'
+          : (line.method == 'cash' ? 'Cash' : line.method!);
+      instructions.add(PrintText(label));
       instructions.add(
-        PrintText(
-          payment.cashReceived.toStringAsFixed(2),
-          align: PrintAlign.right,
-        ),
+        PrintText(line.amount.toStringAsFixed(2), align: PrintAlign.right),
       );
-      instructions.add(PrintText('Change'));
-      instructions.add(
-        PrintText(payment.change.toStringAsFixed(2), align: PrintAlign.right),
-      );
-    } else {
-      instructions.add(PrintText(payment.method));
-      instructions.add(
-        PrintText(
-          payment.amountPaid.toStringAsFixed(2),
-          align: PrintAlign.right,
-        ),
-      );
-      if (payment.reference != null && payment.reference!.isNotEmpty) {
+      final reference = line.reference;
+      if (reference != null && reference.isNotEmpty) {
         instructions.add(
-          PrintText('Ref: ${payment.reference}', align: PrintAlign.center),
+          PrintText('Ref: $reference', align: PrintAlign.center),
         );
       }
     }
   }
-
   static String _fmtDate(DateTime dt) =>
       DateFormat.yMd().add_jm().format(dt.toLocal());
 }

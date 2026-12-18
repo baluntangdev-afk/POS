@@ -10,7 +10,7 @@ class Receipt {
   final String docNumber;
   final DateTime docDate;
   final String type;
-  final SalePayment payment;
+  final List<SalePayment> payments;
   final List<ReceiptItem> items;
   final List<Refund> refunds;
   final bool isVoided;
@@ -25,13 +25,18 @@ class Receipt {
     required this.docNumber,
     required this.docDate,
     required this.type,
-    required this.payment,
+    required this.payments,
     required this.items,
     this.refunds = const [],
     this.isVoided = false,
     this.voidReason,
     this.voidLocked = false,
   });
+
+  /// The first (or only) tender.
+  SalePayment get payment => payments.first;
+
+  bool get isSplitPayment => payments.length > 1;
 
   double get grossAmount => items.fold(0.0, (s, i) => s + i.grossAmount);
   double get discountAmount => items.fold(0.0, (s, i) => s + i.discountAmount);

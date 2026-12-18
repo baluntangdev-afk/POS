@@ -19,6 +19,7 @@ import 'tables/x_readings_table.dart';
 import 'tables/daily_reports_table.dart';
 import 'tables/z_readings_table.dart';
 import 'tables/payment_methods_table.dart';
+import 'tables/cashier_cash_funds_table.dart';
 import 'daos/users_dao.dart';
 import 'daos/products_dao.dart';
 import 'daos/sales_dao.dart';
@@ -47,6 +48,7 @@ part 'app_database.g.dart';
     DailyReportsTable,
     ZReadingsTable,
     PaymentMethodsTable,
+    CashierCashFundsTable,
   ],
   daos: [UsersDao, ProductsDao, SalesDao, StoreInfoDao, CashierAccountingDao],
 )
@@ -55,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'mobile_pos'));
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -244,6 +246,16 @@ class AppDatabase extends _$AppDatabase {
           if (from < 11) {
             if (!await _hasColumn('payments', 'cash_received')) {
               await m.addColumn(paymentsTable, paymentsTable.cashReceived);
+            }
+          }
+          if (from < 12) {
+            // Cash fund (beginning balance) per cashier shift.
+            await m.createTable(cashierCashFundsTable);
+            if (!await _hasColumn('x_readings', 'starting_cash')) {
+              await m.addColumn(xReadingsTable, xReadingsTable.startingCash);
+            }
+            if (!await _hasColumn('daily_reports', 'starting_cash')) {
+              await m.addColumn(dailyReportsTable, dailyReportsTable.startingCash);
             }
           }
         },

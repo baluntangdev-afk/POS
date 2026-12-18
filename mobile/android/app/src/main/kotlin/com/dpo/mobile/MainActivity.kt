@@ -9,5 +9,6 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(NyxPrinterPlugin())
         flutterEngine.plugins.add(BluetoothDiscoveryPlugin())
         flutterEngine.plugins.add(BluetoothPrinterPlugin())
+        flutterEngine.plugins.add(AppUpdatePlugin())
     }
 }

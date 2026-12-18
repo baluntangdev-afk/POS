@@ -11,6 +11,7 @@ import 'core/seeder/admin_seeder.dart';
 import 'core/services/backup/backup_service.dart';
 import 'core/services/backup/backup_storage_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/app_update_listener.dart';
 import 'core/workers/backup_worker.dart';
 
 void main() async {
@@ -63,6 +64,8 @@ class _App extends ConsumerWidget {
       theme: AppTheme.light,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) =>
+          AppUpdateListener(child: child ?? const SizedBox.shrink()),
     );
   }
 }

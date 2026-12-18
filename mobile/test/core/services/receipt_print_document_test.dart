@@ -47,12 +47,13 @@ Receipt _receipt({
 }) {
   return Receipt(
     id: 1,
+    cashierId: 1,
     storeName: 'Test Store',
     cashierName: 'Jane Cashier',
     docNumber: 'SI-0001',
     docDate: DateTime(2026, 8, 1, 14, 30),
     type: 'dine_in',
-    payment: payment ?? const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 200),
+    payments: [payment ?? const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 200)],
     items: items ?? [_item()],
     refunds: refunds,
     isVoided: isVoided,
@@ -202,20 +203,19 @@ void main() {
       );
     });
 
-    test('renders Cash and Change rows for cash payments', () {
+    test('renders Cash and Change lines for cash payments', () {
       final instructions = ReceiptPrintDocument.build(
         _receipt(payment: const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 150)),
       );
 
-      final rows = instructions.whereType<PrintRow>().toList();
-      expect(rows.any((r) => r.columns[0].text == 'Cash' && r.columns[1].text == '150.00'), isTrue);
-      expect(
-        rows.any((r) => r.columns[0].text == 'Change' && r.columns[1].text == '50.00'),
-        isTrue,
-      );
+      final texts = instructions.whereType<PrintText>().toList();
+      expect(texts.any((t) => t.text == 'Cash'), isTrue);
+      expect(texts.any((t) => t.text == '150.00' && t.align == PrintAlign.right), isTrue);
+      expect(texts.any((t) => t.text == 'Change'), isTrue);
+      expect(texts.any((t) => t.text == '50.00' && t.align == PrintAlign.right), isTrue);
     });
 
-    test('renders method + centered Ref row for non-cash payments with a reference', () {
+    test('renders method + centered Ref for non-cash payments with a reference', () {
       final instructions = ReceiptPrintDocument.build(
         _receipt(
           payment: const SalePayment(
@@ -227,9 +227,9 @@ void main() {
         ),
       );
 
-      final rows = instructions.whereType<PrintRow>().toList();
-      expect(rows.any((r) => r.columns[0].text == 'Card' && r.columns[1].text == '100.00'), isTrue);
       final texts = instructions.whereType<PrintText>().toList();
+      expect(texts.any((t) => t.text == 'card'), isTrue);
+      expect(texts.any((t) => t.text == '100.00' && t.align == PrintAlign.right), isTrue);
       expect(
         texts.any((t) => t.text == 'Ref: REF-999' && t.align == PrintAlign.center),
         isTrue,

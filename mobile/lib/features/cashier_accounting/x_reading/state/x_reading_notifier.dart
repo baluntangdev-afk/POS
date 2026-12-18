@@ -53,6 +53,7 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
     final saleStats = await db.salesDao.getSaleStatsForCashier(queryStart, periodEnd, cashierId);
     final cashSales = await db.salesDao.getCashSalesForDateRangeAndCashier(queryStart, periodEnd, cashierId);
     final paymentLedgers = await db.salesDao.getPaymentLedgerForCashier(queryStart, periodEnd, cashierId);
+    final cashFund = await db.cashierAccountingDao.getOpenCashFund(cashierId);
 
     final totalPaid = paymentRows.fold(0.0, (s, r) => s + (r['total'] as double? ?? 0));
     final paymentBreakdown = paymentRows.map((r) {
@@ -92,6 +93,7 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
       highestSale: saleStats.highest,
       lowestSale: saleStats.lowest,
       cashCollected: cashSales.total,
+      startingCash: cashFund?.amount ?? 0,
     );
   }
 
@@ -147,6 +149,7 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
       lowestSale: data.lowestSale,
       cashCollected: data.cashCollected,
       paymentLedgersJson: paymentLedgersJson,
+      startingCash: data.startingCash,
     );
 
     ref.invalidate(xReadingHistoryProvider);

@@ -16,7 +16,7 @@ class FinalizeSale {
   final ReceiptRepository _receiptRepository;
 
   Future<Receipt> call(Sale sale, {required int cashierId}) async {
-    if (sale.payment == null) throw StateError('Payment is required to finalize sale.');
+    if (sale.payments.isEmpty) throw StateError('Payment is required to finalize sale.');
     final savedSale = await _saleRepository.save(sale, cashierId: cashierId);
     return _receiptRepository.save(savedSale.id!);
   }

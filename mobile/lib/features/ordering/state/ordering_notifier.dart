@@ -8,6 +8,23 @@ import '../entities/sale.dart';
 import '../entities/sale_payment.dart';
 import '../use_cases/finalize_sale.dart';
 
+/// Null when [payments] exactly settle [total]; otherwise why they do not.
+String? validateSplitPayments(double total, List<SalePayment> payments) {
+  if (payments.isEmpty) return 'Add at least one payment.';
+  for (final p in payments) {
+    if (p.amountPaid <= 0) return 'Every payment must be more than zero.';
+    if (p.isCash && p.cashReceived + 0.005 < p.amountPaid) {
+      return 'Cash received is less than the amount it covers.';
+    }
+  }
+  final paid = payments.fold(0.0, (sum, p) => sum + p.amountPaid);
+  if ((paid - total).abs() > 0.005) {
+    return 'Payments (${paid.toStringAsFixed(2)}) do not match the total '
+        '(${total.toStringAsFixed(2)}).';
+  }
+  return null;
+}
+
 class OrderGroup {
   final int id;
   final String name;
@@ -232,18 +249,43 @@ class OrderingNotifier extends AsyncNotifier<OrderingData> {
     final cashReceived = method == 'cash' ? amountPaid : total;
 
     final saleWithPayment = data.sale.copyWith(
-      payment: () => SalePayment(
-        method: method,
-        amountPaid: method == 'cash' ? total : amountPaid,
-        cashReceived: cashReceived,
-        reference: reference,
-      ),
+      payments: [
+        SalePayment(
+          method: method,
+          amountPaid: method == 'cash' ? total : amountPaid,
+          cashReceived: cashReceived,
+          reference: reference,
+        ),
+      ],
     );
 
     final finalizeSale = ref.read(finalizeSaleProvider);
     final receipt = await finalizeSale(saleWithPayment, cashierId: cashierId);
 
     return receipt;
+  }
+
+  /// Settles the sale with several tenders (split payment). Each payment's
+  /// `amountPaid` is the share of the total it covers; the shares must add up
+  /// to the sale total.
+  Future<Receipt> confirmSplitSale({
+    required int cashierId,
+    required List<SalePayment> payments,
+  }) async {
+    final data = state.value!;
+    final problem = validateSplitPayments(data.sale.total, payments);
+    if (problem != null) throw StateError(problem);
+
+    final finalizeSale = ref.read(finalizeSaleProvider);
+    return finalizeSale(
+      data.sale.copyWith(payments: payments),
+      cashierId: cashierId,
+    );
+  }
+
+  /// Replaces the cart with [sale] (used to resume a saved ticket).
+  void loadSale(Sale sale) {
+    state = state.whenData((s) => s.copyWith(sale: sale));
   }
 
   Future<void> refresh() async {

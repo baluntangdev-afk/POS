@@ -137,13 +137,16 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
         }
       }
 
-      if (sale.payment != null) {
+      // One row per tender: a split payment writes several rows for the sale.
+      // Every payment report sums `payments.amount` per method, so per-method
+      // totals stay correct without any other change.
+      for (final payment in sale.payments) {
         await insertPayment(PaymentsTableCompanion.insert(
           saleId: saleId,
-          method: sale.payment!.method,
-          amount: sale.payment!.amountPaid,
-          cashReceived: Value(sale.payment!.cashReceived),
-          reference: Value(sale.payment!.reference),
+          method: payment.method,
+          amount: payment.amountPaid,
+          cashReceived: Value(payment.cashReceived),
+          reference: Value(payment.reference),
           createdAt: sale.createdAt,
         ));
       }
@@ -289,14 +292,21 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
       sequence++;
     }
 
-    final payments = await (select(paymentsTable)..where((t) => t.saleId.equals(saleId))).get();
-    final paymentRow = payments.isEmpty ? null : payments.first;
-    final payment = SalePayment(
-      method: paymentRow?.method ?? 'cash',
-      amountPaid: paymentRow?.amount ?? sale.total,
-      cashReceived: paymentRow?.cashReceived ?? paymentRow?.amount ?? sale.total,
-      reference: paymentRow?.reference,
-    );
+    final paymentRows = await (select(paymentsTable)
+          ..where((t) => t.saleId.equals(saleId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    final payments = paymentRows.isEmpty
+        ? [SalePayment(method: 'cash', amountPaid: sale.total, cashReceived: sale.total)]
+        : [
+            for (final row in paymentRows)
+              SalePayment(
+                method: row.method,
+                amountPaid: row.amount,
+                cashReceived: row.cashReceived ?? row.amount,
+                reference: row.reference,
+              ),
+          ];
 
     final refundRows = await (select(refundsTable)..where((t) => t.saleId.equals(saleId))).get();
     final refunds = <Refund>[];
@@ -350,7 +360,7 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
       docNumber: sale.soNumber ?? 'SO-${sale.id.toString().padLeft(6, '0')}',
       docDate: sale.createdAt,
       type: sale.type,
-      payment: payment,
+      payments: payments,
       items: receiptItems,
       refunds: refunds,
       isVoided: sale.status == 'voided',

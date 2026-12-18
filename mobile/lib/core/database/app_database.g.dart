@@ -6448,6 +6448,18 @@ class $XReadingsTableTable extends XReadingsTable
         requiredDuringInsert: false,
         defaultValue: const Constant('[]'),
       );
+  static const VerificationMeta _startingCashMeta = const VerificationMeta(
+    'startingCash',
+  );
+  @override
+  late final GeneratedColumn<double> startingCash = GeneratedColumn<double>(
+    'starting_cash',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6472,6 +6484,7 @@ class $XReadingsTableTable extends XReadingsTable
     lowestSale,
     cashCollected,
     paymentLedgersJson,
+    startingCash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6684,6 +6697,15 @@ class $XReadingsTableTable extends XReadingsTable
         ),
       );
     }
+    if (data.containsKey('starting_cash')) {
+      context.handle(
+        _startingCashMeta,
+        startingCash.isAcceptableOrUnknown(
+          data['starting_cash']!,
+          _startingCashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6803,6 +6825,11 @@ class $XReadingsTableTable extends XReadingsTable
             DriftSqlType.string,
             data['${effectivePrefix}payment_ledgers_json'],
           )!,
+      startingCash:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}starting_cash'],
+          )!,
     );
   }
 
@@ -6836,6 +6863,7 @@ class XReadingsTableData extends DataClass
   final double lowestSale;
   final double cashCollected;
   final String paymentLedgersJson;
+  final double startingCash;
   const XReadingsTableData({
     required this.id,
     required this.cashierId,
@@ -6859,6 +6887,7 @@ class XReadingsTableData extends DataClass
     required this.lowestSale,
     required this.cashCollected,
     required this.paymentLedgersJson,
+    required this.startingCash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6885,6 +6914,7 @@ class XReadingsTableData extends DataClass
     map['lowest_sale'] = Variable<double>(lowestSale);
     map['cash_collected'] = Variable<double>(cashCollected);
     map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson);
+    map['starting_cash'] = Variable<double>(startingCash);
     return map;
   }
 
@@ -6912,6 +6942,7 @@ class XReadingsTableData extends DataClass
       lowestSale: Value(lowestSale),
       cashCollected: Value(cashCollected),
       paymentLedgersJson: Value(paymentLedgersJson),
+      startingCash: Value(startingCash),
     );
   }
 
@@ -6947,6 +6978,7 @@ class XReadingsTableData extends DataClass
       paymentLedgersJson: serializer.fromJson<String>(
         json['paymentLedgersJson'],
       ),
+      startingCash: serializer.fromJson<double>(json['startingCash']),
     );
   }
   @override
@@ -6975,6 +7007,7 @@ class XReadingsTableData extends DataClass
       'lowestSale': serializer.toJson<double>(lowestSale),
       'cashCollected': serializer.toJson<double>(cashCollected),
       'paymentLedgersJson': serializer.toJson<String>(paymentLedgersJson),
+      'startingCash': serializer.toJson<double>(startingCash),
     };
   }
 
@@ -7001,6 +7034,7 @@ class XReadingsTableData extends DataClass
     double? lowestSale,
     double? cashCollected,
     String? paymentLedgersJson,
+    double? startingCash,
   }) => XReadingsTableData(
     id: id ?? this.id,
     cashierId: cashierId ?? this.cashierId,
@@ -7024,6 +7058,7 @@ class XReadingsTableData extends DataClass
     lowestSale: lowestSale ?? this.lowestSale,
     cashCollected: cashCollected ?? this.cashCollected,
     paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
+    startingCash: startingCash ?? this.startingCash,
   );
   XReadingsTableData copyWithCompanion(XReadingsTableCompanion data) {
     return XReadingsTableData(
@@ -7087,6 +7122,10 @@ class XReadingsTableData extends DataClass
           data.paymentLedgersJson.present
               ? data.paymentLedgersJson.value
               : this.paymentLedgersJson,
+      startingCash:
+          data.startingCash.present
+              ? data.startingCash.value
+              : this.startingCash,
     );
   }
 
@@ -7114,7 +7153,8 @@ class XReadingsTableData extends DataClass
           ..write('highestSale: $highestSale, ')
           ..write('lowestSale: $lowestSale, ')
           ..write('cashCollected: $cashCollected, ')
-          ..write('paymentLedgersJson: $paymentLedgersJson')
+          ..write('paymentLedgersJson: $paymentLedgersJson, ')
+          ..write('startingCash: $startingCash')
           ..write(')'))
         .toString();
   }
@@ -7143,6 +7183,7 @@ class XReadingsTableData extends DataClass
     lowestSale,
     cashCollected,
     paymentLedgersJson,
+    startingCash,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -7169,7 +7210,8 @@ class XReadingsTableData extends DataClass
           other.highestSale == this.highestSale &&
           other.lowestSale == this.lowestSale &&
           other.cashCollected == this.cashCollected &&
-          other.paymentLedgersJson == this.paymentLedgersJson);
+          other.paymentLedgersJson == this.paymentLedgersJson &&
+          other.startingCash == this.startingCash);
 }
 
 class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
@@ -7195,6 +7237,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
   final Value<double> lowestSale;
   final Value<double> cashCollected;
   final Value<String> paymentLedgersJson;
+  final Value<double> startingCash;
   const XReadingsTableCompanion({
     this.id = const Value.absent(),
     this.cashierId = const Value.absent(),
@@ -7218,6 +7261,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     this.lowestSale = const Value.absent(),
     this.cashCollected = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
+    this.startingCash = const Value.absent(),
   });
   XReadingsTableCompanion.insert({
     this.id = const Value.absent(),
@@ -7242,6 +7286,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     this.lowestSale = const Value.absent(),
     this.cashCollected = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
+    this.startingCash = const Value.absent(),
   }) : cashierId = Value(cashierId),
        cashierName = Value(cashierName),
        periodStart = Value(periodStart),
@@ -7276,6 +7321,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     Expression<double>? lowestSale,
     Expression<double>? cashCollected,
     Expression<String>? paymentLedgersJson,
+    Expression<double>? startingCash,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -7302,6 +7348,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
       if (cashCollected != null) 'cash_collected': cashCollected,
       if (paymentLedgersJson != null)
         'payment_ledgers_json': paymentLedgersJson,
+      if (startingCash != null) 'starting_cash': startingCash,
     });
   }
 
@@ -7328,6 +7375,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     Value<double>? lowestSale,
     Value<double>? cashCollected,
     Value<String>? paymentLedgersJson,
+    Value<double>? startingCash,
   }) {
     return XReadingsTableCompanion(
       id: id ?? this.id,
@@ -7352,6 +7400,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
       lowestSale: lowestSale ?? this.lowestSale,
       cashCollected: cashCollected ?? this.cashCollected,
       paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
+      startingCash: startingCash ?? this.startingCash,
     );
   }
 
@@ -7426,6 +7475,9 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     if (paymentLedgersJson.present) {
       map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson.value);
     }
+    if (startingCash.present) {
+      map['starting_cash'] = Variable<double>(startingCash.value);
+    }
     return map;
   }
 
@@ -7453,7 +7505,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
           ..write('highestSale: $highestSale, ')
           ..write('lowestSale: $lowestSale, ')
           ..write('cashCollected: $cashCollected, ')
-          ..write('paymentLedgersJson: $paymentLedgersJson')
+          ..write('paymentLedgersJson: $paymentLedgersJson, ')
+          ..write('startingCash: $startingCash')
           ..write(')'))
         .toString();
   }
@@ -7654,6 +7707,18 @@ class $DailyReportsTableTable extends DailyReportsTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _startingCashMeta = const VerificationMeta(
+    'startingCash',
+  );
+  @override
+  late final GeneratedColumn<double> startingCash = GeneratedColumn<double>(
+    'starting_cash',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7673,6 +7738,7 @@ class $DailyReportsTableTable extends DailyReportsTable
     cashSalesCount,
     salesByProductJson,
     cashLedgerJson,
+    startingCash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7850,6 +7916,15 @@ class $DailyReportsTableTable extends DailyReportsTable
     } else if (isInserting) {
       context.missing(_cashLedgerJsonMeta);
     }
+    if (data.containsKey('starting_cash')) {
+      context.handle(
+        _startingCashMeta,
+        startingCash.isAcceptableOrUnknown(
+          data['starting_cash']!,
+          _startingCashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -7944,6 +8019,11 @@ class $DailyReportsTableTable extends DailyReportsTable
             DriftSqlType.string,
             data['${effectivePrefix}cash_ledger_json'],
           )!,
+      startingCash:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}starting_cash'],
+          )!,
     );
   }
 
@@ -7972,6 +8052,7 @@ class DailyReportsTableData extends DataClass
   final int cashSalesCount;
   final String salesByProductJson;
   final String cashLedgerJson;
+  final double startingCash;
   const DailyReportsTableData({
     required this.id,
     required this.cashierId,
@@ -7990,6 +8071,7 @@ class DailyReportsTableData extends DataClass
     required this.cashSalesCount,
     required this.salesByProductJson,
     required this.cashLedgerJson,
+    required this.startingCash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8011,6 +8093,7 @@ class DailyReportsTableData extends DataClass
     map['cash_sales_count'] = Variable<int>(cashSalesCount);
     map['sales_by_product_json'] = Variable<String>(salesByProductJson);
     map['cash_ledger_json'] = Variable<String>(cashLedgerJson);
+    map['starting_cash'] = Variable<double>(startingCash);
     return map;
   }
 
@@ -8033,6 +8116,7 @@ class DailyReportsTableData extends DataClass
       cashSalesCount: Value(cashSalesCount),
       salesByProductJson: Value(salesByProductJson),
       cashLedgerJson: Value(cashLedgerJson),
+      startingCash: Value(startingCash),
     );
   }
 
@@ -8061,6 +8145,7 @@ class DailyReportsTableData extends DataClass
         json['salesByProductJson'],
       ),
       cashLedgerJson: serializer.fromJson<String>(json['cashLedgerJson']),
+      startingCash: serializer.fromJson<double>(json['startingCash']),
     );
   }
   @override
@@ -8084,6 +8169,7 @@ class DailyReportsTableData extends DataClass
       'cashSalesCount': serializer.toJson<int>(cashSalesCount),
       'salesByProductJson': serializer.toJson<String>(salesByProductJson),
       'cashLedgerJson': serializer.toJson<String>(cashLedgerJson),
+      'startingCash': serializer.toJson<double>(startingCash),
     };
   }
 
@@ -8105,6 +8191,7 @@ class DailyReportsTableData extends DataClass
     int? cashSalesCount,
     String? salesByProductJson,
     String? cashLedgerJson,
+    double? startingCash,
   }) => DailyReportsTableData(
     id: id ?? this.id,
     cashierId: cashierId ?? this.cashierId,
@@ -8123,6 +8210,7 @@ class DailyReportsTableData extends DataClass
     cashSalesCount: cashSalesCount ?? this.cashSalesCount,
     salesByProductJson: salesByProductJson ?? this.salesByProductJson,
     cashLedgerJson: cashLedgerJson ?? this.cashLedgerJson,
+    startingCash: startingCash ?? this.startingCash,
   );
   DailyReportsTableData copyWithCompanion(DailyReportsTableCompanion data) {
     return DailyReportsTableData(
@@ -8171,6 +8259,10 @@ class DailyReportsTableData extends DataClass
           data.cashLedgerJson.present
               ? data.cashLedgerJson.value
               : this.cashLedgerJson,
+      startingCash:
+          data.startingCash.present
+              ? data.startingCash.value
+              : this.startingCash,
     );
   }
 
@@ -8193,7 +8285,8 @@ class DailyReportsTableData extends DataClass
           ..write('cashSalesTotal: $cashSalesTotal, ')
           ..write('cashSalesCount: $cashSalesCount, ')
           ..write('salesByProductJson: $salesByProductJson, ')
-          ..write('cashLedgerJson: $cashLedgerJson')
+          ..write('cashLedgerJson: $cashLedgerJson, ')
+          ..write('startingCash: $startingCash')
           ..write(')'))
         .toString();
   }
@@ -8217,6 +8310,7 @@ class DailyReportsTableData extends DataClass
     cashSalesCount,
     salesByProductJson,
     cashLedgerJson,
+    startingCash,
   );
   @override
   bool operator ==(Object other) =>
@@ -8238,7 +8332,8 @@ class DailyReportsTableData extends DataClass
           other.cashSalesTotal == this.cashSalesTotal &&
           other.cashSalesCount == this.cashSalesCount &&
           other.salesByProductJson == this.salesByProductJson &&
-          other.cashLedgerJson == this.cashLedgerJson);
+          other.cashLedgerJson == this.cashLedgerJson &&
+          other.startingCash == this.startingCash);
 }
 
 class DailyReportsTableCompanion
@@ -8260,6 +8355,7 @@ class DailyReportsTableCompanion
   final Value<int> cashSalesCount;
   final Value<String> salesByProductJson;
   final Value<String> cashLedgerJson;
+  final Value<double> startingCash;
   const DailyReportsTableCompanion({
     this.id = const Value.absent(),
     this.cashierId = const Value.absent(),
@@ -8278,6 +8374,7 @@ class DailyReportsTableCompanion
     this.cashSalesCount = const Value.absent(),
     this.salesByProductJson = const Value.absent(),
     this.cashLedgerJson = const Value.absent(),
+    this.startingCash = const Value.absent(),
   });
   DailyReportsTableCompanion.insert({
     this.id = const Value.absent(),
@@ -8297,6 +8394,7 @@ class DailyReportsTableCompanion
     required int cashSalesCount,
     required String salesByProductJson,
     required String cashLedgerJson,
+    this.startingCash = const Value.absent(),
   }) : cashierId = Value(cashierId),
        cashierName = Value(cashierName),
        periodStart = Value(periodStart),
@@ -8331,6 +8429,7 @@ class DailyReportsTableCompanion
     Expression<int>? cashSalesCount,
     Expression<String>? salesByProductJson,
     Expression<String>? cashLedgerJson,
+    Expression<double>? startingCash,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -8351,6 +8450,7 @@ class DailyReportsTableCompanion
       if (salesByProductJson != null)
         'sales_by_product_json': salesByProductJson,
       if (cashLedgerJson != null) 'cash_ledger_json': cashLedgerJson,
+      if (startingCash != null) 'starting_cash': startingCash,
     });
   }
 
@@ -8372,6 +8472,7 @@ class DailyReportsTableCompanion
     Value<int>? cashSalesCount,
     Value<String>? salesByProductJson,
     Value<String>? cashLedgerJson,
+    Value<double>? startingCash,
   }) {
     return DailyReportsTableCompanion(
       id: id ?? this.id,
@@ -8391,6 +8492,7 @@ class DailyReportsTableCompanion
       cashSalesCount: cashSalesCount ?? this.cashSalesCount,
       salesByProductJson: salesByProductJson ?? this.salesByProductJson,
       cashLedgerJson: cashLedgerJson ?? this.cashLedgerJson,
+      startingCash: startingCash ?? this.startingCash,
     );
   }
 
@@ -8448,6 +8550,9 @@ class DailyReportsTableCompanion
     if (cashLedgerJson.present) {
       map['cash_ledger_json'] = Variable<String>(cashLedgerJson.value);
     }
+    if (startingCash.present) {
+      map['starting_cash'] = Variable<double>(startingCash.value);
+    }
     return map;
   }
 
@@ -8470,7 +8575,8 @@ class DailyReportsTableCompanion
           ..write('cashSalesTotal: $cashSalesTotal, ')
           ..write('cashSalesCount: $cashSalesCount, ')
           ..write('salesByProductJson: $salesByProductJson, ')
-          ..write('cashLedgerJson: $cashLedgerJson')
+          ..write('cashLedgerJson: $cashLedgerJson, ')
+          ..write('startingCash: $startingCash')
           ..write(')'))
         .toString();
   }
@@ -10373,6 +10479,372 @@ class PaymentMethodsTableCompanion
   }
 }
 
+class $CashierCashFundsTableTable extends CashierCashFundsTable
+    with TableInfo<$CashierCashFundsTableTable, CashierCashFundsTableData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CashierCashFundsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _cashierIdMeta = const VerificationMeta(
+    'cashierId',
+  );
+  @override
+  late final GeneratedColumn<int> cashierId = GeneratedColumn<int>(
+    'cashier_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES users (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _openedAtMeta = const VerificationMeta(
+    'openedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> openedAt = GeneratedColumn<DateTime>(
+    'opened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+    'closed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    cashierId,
+    amount,
+    openedAt,
+    closedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cashier_cash_funds';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CashierCashFundsTableData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('cashier_id')) {
+      context.handle(
+        _cashierIdMeta,
+        cashierId.isAcceptableOrUnknown(data['cashier_id']!, _cashierIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cashierIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('opened_at')) {
+      context.handle(
+        _openedAtMeta,
+        openedAt.isAcceptableOrUnknown(data['opened_at']!, _openedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_openedAtMeta);
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CashierCashFundsTableData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CashierCashFundsTableData(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      cashierId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}cashier_id'],
+          )!,
+      amount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}amount'],
+          )!,
+      openedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}opened_at'],
+          )!,
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}closed_at'],
+      ),
+    );
+  }
+
+  @override
+  $CashierCashFundsTableTable createAlias(String alias) {
+    return $CashierCashFundsTableTable(attachedDatabase, alias);
+  }
+}
+
+class CashierCashFundsTableData extends DataClass
+    implements Insertable<CashierCashFundsTableData> {
+  final int id;
+  final int cashierId;
+  final double amount;
+  final DateTime openedAt;
+  final DateTime? closedAt;
+  const CashierCashFundsTableData({
+    required this.id,
+    required this.cashierId,
+    required this.amount,
+    required this.openedAt,
+    this.closedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['cashier_id'] = Variable<int>(cashierId);
+    map['amount'] = Variable<double>(amount);
+    map['opened_at'] = Variable<DateTime>(openedAt);
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    return map;
+  }
+
+  CashierCashFundsTableCompanion toCompanion(bool nullToAbsent) {
+    return CashierCashFundsTableCompanion(
+      id: Value(id),
+      cashierId: Value(cashierId),
+      amount: Value(amount),
+      openedAt: Value(openedAt),
+      closedAt:
+          closedAt == null && nullToAbsent
+              ? const Value.absent()
+              : Value(closedAt),
+    );
+  }
+
+  factory CashierCashFundsTableData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CashierCashFundsTableData(
+      id: serializer.fromJson<int>(json['id']),
+      cashierId: serializer.fromJson<int>(json['cashierId']),
+      amount: serializer.fromJson<double>(json['amount']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+      closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'cashierId': serializer.toJson<int>(cashierId),
+      'amount': serializer.toJson<double>(amount),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+      'closedAt': serializer.toJson<DateTime?>(closedAt),
+    };
+  }
+
+  CashierCashFundsTableData copyWith({
+    int? id,
+    int? cashierId,
+    double? amount,
+    DateTime? openedAt,
+    Value<DateTime?> closedAt = const Value.absent(),
+  }) => CashierCashFundsTableData(
+    id: id ?? this.id,
+    cashierId: cashierId ?? this.cashierId,
+    amount: amount ?? this.amount,
+    openedAt: openedAt ?? this.openedAt,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+  );
+  CashierCashFundsTableData copyWithCompanion(
+    CashierCashFundsTableCompanion data,
+  ) {
+    return CashierCashFundsTableData(
+      id: data.id.present ? data.id.value : this.id,
+      cashierId: data.cashierId.present ? data.cashierId.value : this.cashierId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashierCashFundsTableData(')
+          ..write('id: $id, ')
+          ..write('cashierId: $cashierId, ')
+          ..write('amount: $amount, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, cashierId, amount, openedAt, closedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CashierCashFundsTableData &&
+          other.id == this.id &&
+          other.cashierId == this.cashierId &&
+          other.amount == this.amount &&
+          other.openedAt == this.openedAt &&
+          other.closedAt == this.closedAt);
+}
+
+class CashierCashFundsTableCompanion
+    extends UpdateCompanion<CashierCashFundsTableData> {
+  final Value<int> id;
+  final Value<int> cashierId;
+  final Value<double> amount;
+  final Value<DateTime> openedAt;
+  final Value<DateTime?> closedAt;
+  const CashierCashFundsTableCompanion({
+    this.id = const Value.absent(),
+    this.cashierId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.closedAt = const Value.absent(),
+  });
+  CashierCashFundsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required int cashierId,
+    required double amount,
+    required DateTime openedAt,
+    this.closedAt = const Value.absent(),
+  }) : cashierId = Value(cashierId),
+       amount = Value(amount),
+       openedAt = Value(openedAt);
+  static Insertable<CashierCashFundsTableData> custom({
+    Expression<int>? id,
+    Expression<int>? cashierId,
+    Expression<double>? amount,
+    Expression<DateTime>? openedAt,
+    Expression<DateTime>? closedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (cashierId != null) 'cashier_id': cashierId,
+      if (amount != null) 'amount': amount,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (closedAt != null) 'closed_at': closedAt,
+    });
+  }
+
+  CashierCashFundsTableCompanion copyWith({
+    Value<int>? id,
+    Value<int>? cashierId,
+    Value<double>? amount,
+    Value<DateTime>? openedAt,
+    Value<DateTime?>? closedAt,
+  }) {
+    return CashierCashFundsTableCompanion(
+      id: id ?? this.id,
+      cashierId: cashierId ?? this.cashierId,
+      amount: amount ?? this.amount,
+      openedAt: openedAt ?? this.openedAt,
+      closedAt: closedAt ?? this.closedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (cashierId.present) {
+      map['cashier_id'] = Variable<int>(cashierId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(openedAt.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashierCashFundsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('cashierId: $cashierId, ')
+          ..write('amount: $amount, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10404,6 +10876,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ZReadingsTableTable zReadingsTable = $ZReadingsTableTable(this);
   late final $PaymentMethodsTableTable paymentMethodsTable =
       $PaymentMethodsTableTable(this);
+  late final $CashierCashFundsTableTable cashierCashFundsTable =
+      $CashierCashFundsTableTable(this);
   late final UsersDao usersDao = UsersDao(this as AppDatabase);
   late final ProductsDao productsDao = ProductsDao(this as AppDatabase);
   late final SalesDao salesDao = SalesDao(this as AppDatabase);
@@ -10434,6 +10908,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyReportsTable,
     zReadingsTable,
     paymentMethodsTable,
+    cashierCashFundsTable,
   ];
 }
 
@@ -10479,6 +10954,34 @@ final class $$UsersTableTableReferences
     ).filter((f) => f.cashierId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_salesTableRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $CashierCashFundsTableTable,
+    List<CashierCashFundsTableData>
+  >
+  _cashierCashFundsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.cashierCashFundsTable,
+        aliasName: $_aliasNameGenerator(
+          db.usersTable.id,
+          db.cashierCashFundsTable.cashierId,
+        ),
+      );
+
+  $$CashierCashFundsTableTableProcessedTableManager
+  get cashierCashFundsTableRefs {
+    final manager = $$CashierCashFundsTableTableTableManager(
+      $_db,
+      $_db.cashierCashFundsTable,
+    ).filter((f) => f.cashierId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _cashierCashFundsTableRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -10561,6 +11064,32 @@ class $$UsersTableTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> cashierCashFundsTableRefs(
+    Expression<bool> Function($$CashierCashFundsTableTableFilterComposer f) f,
+  ) {
+    final $$CashierCashFundsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.cashierCashFundsTable,
+          getReferencedColumn: (t) => t.cashierId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CashierCashFundsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.cashierCashFundsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -10684,6 +11213,32 @@ class $$UsersTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cashierCashFundsTableRefs<T extends Object>(
+    Expression<T> Function($$CashierCashFundsTableTableAnnotationComposer a) f,
+  ) {
+    final $$CashierCashFundsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.cashierCashFundsTable,
+          getReferencedColumn: (t) => t.cashierId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$CashierCashFundsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.cashierCashFundsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$UsersTableTableTableManager
@@ -10699,7 +11254,10 @@ class $$UsersTableTableTableManager
           $$UsersTableTableUpdateCompanionBuilder,
           (UsersTableData, $$UsersTableTableReferences),
           UsersTableData,
-          PrefetchHooks Function({bool salesTableRefs})
+          PrefetchHooks Function({
+            bool salesTableRefs,
+            bool cashierCashFundsTableRefs,
+          })
         > {
   $$UsersTableTableTableManager(_$AppDatabase db, $UsersTableTable table)
     : super(
@@ -10766,10 +11324,16 @@ class $$UsersTableTableTableManager
                         ),
                       )
                       .toList(),
-          prefetchHooksCallback: ({salesTableRefs = false}) {
+          prefetchHooksCallback: ({
+            salesTableRefs = false,
+            cashierCashFundsTableRefs = false,
+          }) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (salesTableRefs) db.salesTable],
+              explicitlyWatchedTables: [
+                if (salesTableRefs) db.salesTable,
+                if (cashierCashFundsTableRefs) db.cashierCashFundsTable,
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
@@ -10789,6 +11353,28 @@ class $$UsersTableTableTableManager
                                 table,
                                 p0,
                               ).salesTableRefs,
+                      referencedItemsForCurrentItem:
+                          (item, referencedItems) => referencedItems.where(
+                            (e) => e.cashierId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                  if (cashierCashFundsTableRefs)
+                    await $_getPrefetchedData<
+                      UsersTableData,
+                      $UsersTableTable,
+                      CashierCashFundsTableData
+                    >(
+                      currentTable: table,
+                      referencedTable: $$UsersTableTableReferences
+                          ._cashierCashFundsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$UsersTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cashierCashFundsTableRefs,
                       referencedItemsForCurrentItem:
                           (item, referencedItems) => referencedItems.where(
                             (e) => e.cashierId == item.id,
@@ -10815,7 +11401,10 @@ typedef $$UsersTableTableProcessedTableManager =
       $$UsersTableTableUpdateCompanionBuilder,
       (UsersTableData, $$UsersTableTableReferences),
       UsersTableData,
-      PrefetchHooks Function({bool salesTableRefs})
+      PrefetchHooks Function({
+        bool salesTableRefs,
+        bool cashierCashFundsTableRefs,
+      })
     >;
 typedef $$ProductGroupsTableTableCreateCompanionBuilder =
     ProductGroupsTableCompanion Function({
@@ -16683,6 +17272,7 @@ typedef $$XReadingsTableTableCreateCompanionBuilder =
       Value<double> lowestSale,
       Value<double> cashCollected,
       Value<String> paymentLedgersJson,
+      Value<double> startingCash,
     });
 typedef $$XReadingsTableTableUpdateCompanionBuilder =
     XReadingsTableCompanion Function({
@@ -16708,6 +17298,7 @@ typedef $$XReadingsTableTableUpdateCompanionBuilder =
       Value<double> lowestSale,
       Value<double> cashCollected,
       Value<String> paymentLedgersJson,
+      Value<double> startingCash,
     });
 
 class $$XReadingsTableTableFilterComposer
@@ -16826,6 +17417,11 @@ class $$XReadingsTableTableFilterComposer
 
   ColumnFilters<String> get paymentLedgersJson => $composableBuilder(
     column: $table.paymentLedgersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get startingCash => $composableBuilder(
+    column: $table.startingCash,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -16948,6 +17544,11 @@ class $$XReadingsTableTableOrderingComposer
     column: $table.paymentLedgersJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get startingCash => $composableBuilder(
+    column: $table.startingCash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$XReadingsTableTableAnnotationComposer
@@ -17060,6 +17661,11 @@ class $$XReadingsTableTableAnnotationComposer
     column: $table.paymentLedgersJson,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get startingCash => $composableBuilder(
+    column: $table.startingCash,
+    builder: (column) => column,
+  );
 }
 
 class $$XReadingsTableTableTableManager
@@ -17125,6 +17731,7 @@ class $$XReadingsTableTableTableManager
                 Value<double> lowestSale = const Value.absent(),
                 Value<double> cashCollected = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
+                Value<double> startingCash = const Value.absent(),
               }) => XReadingsTableCompanion(
                 id: id,
                 cashierId: cashierId,
@@ -17148,6 +17755,7 @@ class $$XReadingsTableTableTableManager
                 lowestSale: lowestSale,
                 cashCollected: cashCollected,
                 paymentLedgersJson: paymentLedgersJson,
+                startingCash: startingCash,
               ),
           createCompanionCallback:
               ({
@@ -17173,6 +17781,7 @@ class $$XReadingsTableTableTableManager
                 Value<double> lowestSale = const Value.absent(),
                 Value<double> cashCollected = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
+                Value<double> startingCash = const Value.absent(),
               }) => XReadingsTableCompanion.insert(
                 id: id,
                 cashierId: cashierId,
@@ -17196,6 +17805,7 @@ class $$XReadingsTableTableTableManager
                 lowestSale: lowestSale,
                 cashCollected: cashCollected,
                 paymentLedgersJson: paymentLedgersJson,
+                startingCash: startingCash,
               ),
           withReferenceMapper:
               (p0) =>
@@ -17248,6 +17858,7 @@ typedef $$DailyReportsTableTableCreateCompanionBuilder =
       required int cashSalesCount,
       required String salesByProductJson,
       required String cashLedgerJson,
+      Value<double> startingCash,
     });
 typedef $$DailyReportsTableTableUpdateCompanionBuilder =
     DailyReportsTableCompanion Function({
@@ -17268,6 +17879,7 @@ typedef $$DailyReportsTableTableUpdateCompanionBuilder =
       Value<int> cashSalesCount,
       Value<String> salesByProductJson,
       Value<String> cashLedgerJson,
+      Value<double> startingCash,
     });
 
 class $$DailyReportsTableTableFilterComposer
@@ -17361,6 +17973,11 @@ class $$DailyReportsTableTableFilterComposer
 
   ColumnFilters<String> get cashLedgerJson => $composableBuilder(
     column: $table.cashLedgerJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get startingCash => $composableBuilder(
+    column: $table.startingCash,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -17458,6 +18075,11 @@ class $$DailyReportsTableTableOrderingComposer
     column: $table.cashLedgerJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get startingCash => $composableBuilder(
+    column: $table.startingCash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DailyReportsTableTableAnnotationComposer
@@ -17543,6 +18165,11 @@ class $$DailyReportsTableTableAnnotationComposer
     column: $table.cashLedgerJson,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get startingCash => $composableBuilder(
+    column: $table.startingCash,
+    builder: (column) => column,
+  );
 }
 
 class $$DailyReportsTableTableTableManager
@@ -17608,6 +18235,7 @@ class $$DailyReportsTableTableTableManager
                 Value<int> cashSalesCount = const Value.absent(),
                 Value<String> salesByProductJson = const Value.absent(),
                 Value<String> cashLedgerJson = const Value.absent(),
+                Value<double> startingCash = const Value.absent(),
               }) => DailyReportsTableCompanion(
                 id: id,
                 cashierId: cashierId,
@@ -17626,6 +18254,7 @@ class $$DailyReportsTableTableTableManager
                 cashSalesCount: cashSalesCount,
                 salesByProductJson: salesByProductJson,
                 cashLedgerJson: cashLedgerJson,
+                startingCash: startingCash,
               ),
           createCompanionCallback:
               ({
@@ -17646,6 +18275,7 @@ class $$DailyReportsTableTableTableManager
                 required int cashSalesCount,
                 required String salesByProductJson,
                 required String cashLedgerJson,
+                Value<double> startingCash = const Value.absent(),
               }) => DailyReportsTableCompanion.insert(
                 id: id,
                 cashierId: cashierId,
@@ -17664,6 +18294,7 @@ class $$DailyReportsTableTableTableManager
                 cashSalesCount: cashSalesCount,
                 salesByProductJson: salesByProductJson,
                 cashLedgerJson: cashLedgerJson,
+                startingCash: startingCash,
               ),
           withReferenceMapper:
               (p0) =>
@@ -18579,6 +19210,345 @@ typedef $$PaymentMethodsTableTableProcessedTableManager =
       PaymentMethodsTableData,
       PrefetchHooks Function()
     >;
+typedef $$CashierCashFundsTableTableCreateCompanionBuilder =
+    CashierCashFundsTableCompanion Function({
+      Value<int> id,
+      required int cashierId,
+      required double amount,
+      required DateTime openedAt,
+      Value<DateTime?> closedAt,
+    });
+typedef $$CashierCashFundsTableTableUpdateCompanionBuilder =
+    CashierCashFundsTableCompanion Function({
+      Value<int> id,
+      Value<int> cashierId,
+      Value<double> amount,
+      Value<DateTime> openedAt,
+      Value<DateTime?> closedAt,
+    });
+
+final class $$CashierCashFundsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $CashierCashFundsTableTable,
+          CashierCashFundsTableData
+        > {
+  $$CashierCashFundsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $UsersTableTable _cashierIdTable(_$AppDatabase db) =>
+      db.usersTable.createAlias(
+        $_aliasNameGenerator(
+          db.cashierCashFundsTable.cashierId,
+          db.usersTable.id,
+        ),
+      );
+
+  $$UsersTableTableProcessedTableManager get cashierId {
+    final $_column = $_itemColumn<int>('cashier_id')!;
+
+    final manager = $$UsersTableTableTableManager(
+      $_db,
+      $_db.usersTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cashierIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CashierCashFundsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CashierCashFundsTableTable> {
+  $$CashierCashFundsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$UsersTableTableFilterComposer get cashierId {
+    final $$UsersTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cashierId,
+      referencedTable: $db.usersTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableTableFilterComposer(
+            $db: $db,
+            $table: $db.usersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CashierCashFundsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CashierCashFundsTableTable> {
+  $$CashierCashFundsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$UsersTableTableOrderingComposer get cashierId {
+    final $$UsersTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cashierId,
+      referencedTable: $db.usersTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.usersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CashierCashFundsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CashierCashFundsTableTable> {
+  $$CashierCashFundsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  $$UsersTableTableAnnotationComposer get cashierId {
+    final $$UsersTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cashierId,
+      referencedTable: $db.usersTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$UsersTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.usersTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CashierCashFundsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CashierCashFundsTableTable,
+          CashierCashFundsTableData,
+          $$CashierCashFundsTableTableFilterComposer,
+          $$CashierCashFundsTableTableOrderingComposer,
+          $$CashierCashFundsTableTableAnnotationComposer,
+          $$CashierCashFundsTableTableCreateCompanionBuilder,
+          $$CashierCashFundsTableTableUpdateCompanionBuilder,
+          (CashierCashFundsTableData, $$CashierCashFundsTableTableReferences),
+          CashierCashFundsTableData,
+          PrefetchHooks Function({bool cashierId})
+        > {
+  $$CashierCashFundsTableTableTableManager(
+    _$AppDatabase db,
+    $CashierCashFundsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$CashierCashFundsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$CashierCashFundsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$CashierCashFundsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> cashierId = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<DateTime?> closedAt = const Value.absent(),
+              }) => CashierCashFundsTableCompanion(
+                id: id,
+                cashierId: cashierId,
+                amount: amount,
+                openedAt: openedAt,
+                closedAt: closedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int cashierId,
+                required double amount,
+                required DateTime openedAt,
+                Value<DateTime?> closedAt = const Value.absent(),
+              }) => CashierCashFundsTableCompanion.insert(
+                id: id,
+                cashierId: cashierId,
+                amount: amount,
+                openedAt: openedAt,
+                closedAt: closedAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          $$CashierCashFundsTableTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({cashierId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (cashierId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.cashierId,
+                            referencedTable:
+                                $$CashierCashFundsTableTableReferences
+                                    ._cashierIdTable(db),
+                            referencedColumn:
+                                $$CashierCashFundsTableTableReferences
+                                    ._cashierIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CashierCashFundsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CashierCashFundsTableTable,
+      CashierCashFundsTableData,
+      $$CashierCashFundsTableTableFilterComposer,
+      $$CashierCashFundsTableTableOrderingComposer,
+      $$CashierCashFundsTableTableAnnotationComposer,
+      $$CashierCashFundsTableTableCreateCompanionBuilder,
+      $$CashierCashFundsTableTableUpdateCompanionBuilder,
+      (CashierCashFundsTableData, $$CashierCashFundsTableTableReferences),
+      CashierCashFundsTableData,
+      PrefetchHooks Function({bool cashierId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -18626,4 +19596,6 @@ class $AppDatabaseManager {
       $$ZReadingsTableTableTableManager(_db, _db.zReadingsTable);
   $$PaymentMethodsTableTableTableManager get paymentMethodsTable =>
       $$PaymentMethodsTableTableTableManager(_db, _db.paymentMethodsTable);
+  $$CashierCashFundsTableTableTableManager get cashierCashFundsTable =>
+      $$CashierCashFundsTableTableTableManager(_db, _db.cashierCashFundsTable);
 }

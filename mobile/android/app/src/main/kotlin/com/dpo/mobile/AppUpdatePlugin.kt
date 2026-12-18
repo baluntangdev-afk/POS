@@ -60,7 +60,9 @@ class AppUpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             val install = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // CLEAR_TASK drops a package-installer task left over from an earlier update;
+                // without it Android reuses that stale task and the install screen never shows.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
             }
             context.startActivity(install)
             result.success("ok")

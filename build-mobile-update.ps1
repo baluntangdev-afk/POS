@@ -84,6 +84,14 @@ if (-not (Test-Path $ApkOut)) {
     exit 1
 }
 
+# Refuse to publish an APK built before the current version was set: with -SkipBuild a
+# failed/forgotten build would otherwise ship the previous APK under the new version number.
+$pubspecFile = Join-Path $MobileDir "pubspec.yaml"
+if ((Get-Item $ApkOut).LastWriteTime -lt (Get-Item $pubspecFile).LastWriteTime) {
+    Write-Host "The APK is older than pubspec.yaml - rebuild it before publishing (flutter build apk --release)." -ForegroundColor Red
+    exit 1
+}
+
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $apkName = "pos-mobile-$versionName-$versionCode.apk"
 $apkPath = Join-Path $OutDir $apkName

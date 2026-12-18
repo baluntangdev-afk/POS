@@ -13,7 +13,11 @@ abstract final class ReportCsvBuilder {
   static final _timeFmt = DateFormat('HH:mm');
   static final _moneyFmt = NumberFormat('0.00');
 
-  static String buildXReading(XReadingData d, List<TransactionExportRow> txns, List<SaleItemExportRow> items) {
+  static String buildXReading(
+    XReadingData d,
+    List<TransactionExportRow> txns,
+    List<SaleItemExportRow> items,
+  ) {
     final buf = StringBuffer();
     _writeHeader(buf, {
       'Report Type': 'X-Reading',
@@ -24,7 +28,7 @@ abstract final class ReportCsvBuilder {
       'Generated At': _fmtDateTime(d.generatedAt),
       'Total Sales': _moneyFmt.format(d.totalSales),
       'Total Transactions': '${d.transactionCount}',
-      'Completed': '${d.transactionCount - d.voidedCount - d.refundedCount}',
+      'Completed': '${d.transactionCount}',
       'Voided': '${d.voidedCount}',
       'Refunded': '${d.refundedCount}',
       'Total Discounts': _moneyFmt.format(d.totalDiscounts),
@@ -32,7 +36,12 @@ abstract final class ReportCsvBuilder {
       'VAT Amount': _moneyFmt.format(d.vatAmount),
       'VAT Exempt Sales': _moneyFmt.format(d.vatExemptSales),
       'Cash Collected': _moneyFmt.format(d.cashCollected),
-      ..._drawerFields(d.startingCash, d.shiftCashSales, d.cashRefunds, d.expectedCashInDrawer),
+      ..._drawerFields(
+        d.startingCash,
+        d.shiftCashSales,
+        d.cashRefunds,
+        d.expectedCashInDrawer,
+      ),
     });
     buf.writeln();
     _writePaymentBreakdown(buf, d.paymentBreakdown);
@@ -69,14 +78,18 @@ abstract final class ReportCsvBuilder {
       'Cash Collected': _moneyFmt.format(d.cashCollected),
       'Beginning Balance': _moneyFmt.format(d.beginningBalance),
       'Ending Balance': _moneyFmt.format(d.endingBalance),
-      'Total Cash Funds': _moneyFmt.format(cashFunds.fold(0.0, (s, f) => s + f.startingCash)),
+      'Total Cash Funds': _moneyFmt.format(
+        cashFunds.fold(0.0, (s, f) => s + f.startingCash),
+      ),
     });
     // Z-Reading cashier breakdown appended to Section 1
     buf.writeln();
     buf.writeln('Cashier Breakdown');
     buf.writeln('Cashier Name,Sales Total,Transaction Count');
     for (final c in d.salesByCashier) {
-      buf.writeln('${_esc(c.cashierName)},${_moneyFmt.format(c.total)},${c.transactionCount}');
+      buf.writeln(
+        '${_esc(c.cashierName)},${_moneyFmt.format(c.total)},${c.transactionCount}',
+      );
     }
     buf.writeln();
     _writeCashFunds(buf, cashFunds);
@@ -89,7 +102,11 @@ abstract final class ReportCsvBuilder {
     return buf.toString();
   }
 
-  static String buildDailyReport(DailyReportData d, List<TransactionExportRow> txns, List<SaleItemExportRow> items) {
+  static String buildDailyReport(
+    DailyReportData d,
+    List<TransactionExportRow> txns,
+    List<SaleItemExportRow> items,
+  ) {
     final buf = StringBuffer();
     _writeHeader(buf, {
       'Report Type': 'Daily Report',
@@ -107,7 +124,12 @@ abstract final class ReportCsvBuilder {
       'Net of Tax': _moneyFmt.format(d.netOfTax),
       'Cash Collected': _moneyFmt.format(d.cashSalesTotal),
       'Cash Sales Count': '${d.cashSalesCount}',
-      ..._drawerFields(d.startingCash, d.shiftCashSales, d.cashRefunds, d.expectedCashInDrawer),
+      ..._drawerFields(
+        d.startingCash,
+        d.shiftCashSales,
+        d.cashRefunds,
+        d.expectedCashInDrawer,
+      ),
     });
     buf.writeln();
     _writeTransactions(buf, txns);
@@ -129,7 +151,8 @@ abstract final class ReportCsvBuilder {
     int countWhere(String status) =>
         txns.where((t) => t.status == status).length;
     double sum(double Function(TransactionExportRow) f) =>
-        txns.fold(0.0, (acc, t) => acc + f(t));
+    // Voided sales are listed but never count toward money totals.
+    txns.where((t) => t.status != 'voided').fold(0.0, (acc, t) => acc + f(t));
 
     _writeHeader(buf, {
       'Report Type': 'All Transactions',
@@ -144,7 +167,9 @@ abstract final class ReportCsvBuilder {
       'Total Discounts': _moneyFmt.format(sum((t) => t.discount)),
       'Total Refunded': _moneyFmt.format(sum((t) => t.refundedAmount)),
       'Net Total': _moneyFmt.format(sum((t) => t.netTotal)),
-      'Total Cash Funds': _moneyFmt.format(cashFunds.fold(0.0, (s, f) => s + f.startingCash)),
+      'Total Cash Funds': _moneyFmt.format(
+        cashFunds.fold(0.0, (s, f) => s + f.startingCash),
+      ),
     });
     buf.writeln();
     _writeCashFunds(buf, cashFunds);
@@ -167,32 +192,37 @@ abstract final class ReportCsvBuilder {
     double shiftCashSales,
     double cashRefunds,
     double expected,
-  ) =>
-      {
-        'Starting Cash (Cash Fund)': _moneyFmt.format(startingCash),
-        'Shift Cash Sales': _moneyFmt.format(shiftCashSales),
-        'Cash Refunds': _moneyFmt.format(cashRefunds),
-        'Expected Cash in Drawer': _moneyFmt.format(expected),
-      };
+  ) => {
+    'Starting Cash (Cash Fund)': _moneyFmt.format(startingCash),
+    'Shift Cash Sales': _moneyFmt.format(shiftCashSales),
+    'Cash Refunds': _moneyFmt.format(cashRefunds),
+    'Expected Cash in Drawer': _moneyFmt.format(expected),
+  };
 
   static void _writeCashFunds(StringBuffer buf, List<CashFundExportRow> funds) {
     buf.writeln('Cash Funds');
     buf.writeln(
-        'Cashier,Opened At,Closed At,Starting Cash,Cash Sales,Cash Refunds,Expected Cash in Drawer');
+      'Cashier,Opened At,Closed At,Starting Cash,Cash Sales,Cash Refunds,Expected Cash in Drawer',
+    );
     for (final f in funds) {
-      buf.writeln([
-        _esc(f.cashierName),
-        _fmtDateTime(f.openedAt),
-        f.closedAt == null ? 'Open' : _fmtDateTime(f.closedAt!),
-        _moneyFmt.format(f.startingCash),
-        _moneyFmt.format(f.cashSales),
-        _moneyFmt.format(f.cashRefunds),
-        _moneyFmt.format(f.expectedCashInDrawer),
-      ].join(','));
+      buf.writeln(
+        [
+          _esc(f.cashierName),
+          _fmtDateTime(f.openedAt),
+          f.closedAt == null ? 'Open' : _fmtDateTime(f.closedAt!),
+          _moneyFmt.format(f.startingCash),
+          _moneyFmt.format(f.cashSales),
+          _moneyFmt.format(f.cashRefunds),
+          _moneyFmt.format(f.expectedCashInDrawer),
+        ].join(','),
+      );
     }
   }
 
-  static void _writePaymentBreakdown(StringBuffer buf, List<PaymentBreakdown> breakdown) {
+  static void _writePaymentBreakdown(
+    StringBuffer buf,
+    List<PaymentBreakdown> breakdown,
+  ) {
     buf.writeln('Payment Method,Amount,Count');
     for (final p in breakdown) {
       buf.writeln('${_esc(p.displayName)},${_moneyFmt.format(p.total)},');
@@ -206,48 +236,62 @@ abstract final class ReportCsvBuilder {
   ) {
     final txnById = {for (final t in txns) t.id: t};
     buf.writeln('Items Sold');
-    buf.writeln('Invoice No,Product,Variant,Qty,Unit Price,Discount,Line Total');
+    buf.writeln(
+      'Invoice No,Product,Variant,Qty,Unit Price,Discount,Line Total',
+    );
     for (final item in items) {
+      // Voided sales never moved stock or money; keep them out of item totals.
+      if (txnById[item.saleId]?.status == 'voided') continue;
       final invoiceNo = txnById[item.saleId]?.invoiceNumber ?? '';
-      buf.writeln([
-        _esc(invoiceNo),
-        _esc(item.productName),
-        _esc(item.variantName),
-        item.qty,
-        _moneyFmt.format(item.unitPrice),
-        _moneyFmt.format(item.discountAmount),
-        _moneyFmt.format(item.lineTotal),
-      ].join(','));
+      buf.writeln(
+        [
+          _esc(invoiceNo),
+          _esc(item.productName),
+          _esc(item.variantName),
+          item.qty,
+          _moneyFmt.format(item.unitPrice),
+          _moneyFmt.format(item.discountAmount),
+          _moneyFmt.format(item.lineTotal),
+        ].join(','),
+      );
     }
   }
 
-  static void _writeTransactions(StringBuffer buf, List<TransactionExportRow> txns) {
+  static void _writeTransactions(
+    StringBuffer buf,
+    List<TransactionExportRow> txns,
+  ) {
     buf.writeln(
-        'Invoice No,Date,Time,Cashier,Type,Status,Payment Method,Payment Details,Gross Total,Discount,Refunded,Net Total,Void Reason');
-    final sorted = [...txns]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      'Invoice No,Date,Time,Cashier,Type,Status,Payment Method,Payment Details,Gross Total,Discount,Refunded,Net Total,Void Reason',
+    );
+    final sorted = [...txns]
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     for (final t in sorted) {
       final local = t.createdAt.toLocal();
       final methods = t.paymentMethods.map(_methodDisplay).join(', ');
       final details = [
         for (var i = 0; i < t.paymentMethods.length; i++)
           '${_methodDisplay(t.paymentMethods[i])} '
-              '${i < t.paymentAmounts.length ? _moneyFmt.format(t.paymentAmounts[i]) : ''}'.trim(),
+                  '${i < t.paymentAmounts.length ? _moneyFmt.format(t.paymentAmounts[i]) : ''}'
+              .trim(),
       ].join(' + ');
-      buf.writeln([
-        _esc(t.invoiceNumber),
-        _dateFmt.format(local),
-        _timeFmt.format(local),
-        _esc(t.cashierName),
-        _esc(t.displayType),
-        _esc(t.displayStatus),
-        _esc(methods),
-        _esc(details),
-        _moneyFmt.format(t.total),
-        _moneyFmt.format(t.discount),
-        _moneyFmt.format(t.refundedAmount),
-        _moneyFmt.format(t.netTotal),
-        _esc(t.voidReason ?? ''),
-      ].join(','));
+      buf.writeln(
+        [
+          _esc(t.invoiceNumber),
+          _dateFmt.format(local),
+          _timeFmt.format(local),
+          _esc(t.cashierName),
+          _esc(t.displayType),
+          _esc(t.displayStatus),
+          _esc(methods),
+          _esc(details),
+          _moneyFmt.format(t.total),
+          _moneyFmt.format(t.discount),
+          _moneyFmt.format(t.refundedAmount),
+          _moneyFmt.format(t.netTotal),
+          _esc(t.voidReason ?? ''),
+        ].join(','),
+      );
     }
   }
 
@@ -257,11 +301,11 @@ abstract final class ReportCsvBuilder {
   }
 
   static String _methodDisplay(String method) => switch (method) {
-        'cash' => 'Cash',
-        'card' => 'Card',
-        'ewallet' => 'E-Wallet',
-        _ => method,
-      };
+    'cash' => 'Cash',
+    'card' => 'Card',
+    'ewallet' => 'E-Wallet',
+    _ => method,
+  };
 
   static String _esc(String value) {
     if (value.contains(',') || value.contains('"') || value.contains('\n')) {

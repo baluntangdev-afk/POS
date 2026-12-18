@@ -30,7 +30,7 @@ class ExportCsvButton extends HookWidget {
               try {
                 final filename = await export();
                 messenger.showSnackBar(
-                  SnackBar(content: Text('Saved to Downloads/$filename')),
+                  SnackBar(content: Text('Saved to Downloads/POS Backups/$filename')),
                 );
               } catch (e) {
                 messenger.showSnackBar(

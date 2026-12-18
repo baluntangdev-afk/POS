@@ -186,7 +186,7 @@ class _ExportPopupButton extends HookConsumerWidget {
         final filename = await exporter.exportTransactions(from: from, to: to);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Saved to Downloads/$filename')),
+            SnackBar(content: Text('Saved to Downloads/POS Backups/$filename')),
           );
         }
       } on Exception {

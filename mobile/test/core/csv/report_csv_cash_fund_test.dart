@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/csv/cash_fund_export_row.dart';
 import 'package:mobile/core/csv/report_csv_builder.dart';
 import 'package:mobile/core/csv/report_csv_exporter.dart';
+import 'package:mobile/core/csv/sale_item_export_row.dart';
 import 'package:mobile/core/csv/transaction_export_row.dart';
 import 'package:mobile/core/database/app_database.dart';
 import 'package:mobile/features/cashier_accounting/daily_report/entities/daily_report_data.dart';
@@ -116,6 +117,50 @@ void main() {
     expect(csv, contains('Cashier,Opened At,Closed At,Starting Cash'));
     expect(csv, contains('Ana,2026-12-18 10:00,Open,1000.00,100.00,0.00,1100.00'));
     expect(csv, contains('Cash 100.00 + GCash 200.00'));
+  });
+
+  test('voided sales are listed but excluded from totals and item rows', () {
+    TransactionExportRow row(int id, double total, String status) => TransactionExportRow(
+          id: id,
+          cashierName: 'Ana',
+          createdAt: now,
+          total: total,
+          discount: 0,
+          status: status,
+          type: 'dine_in',
+          refundedAmount: 0,
+          paymentMethods: const ['cash'],
+          paymentAmounts: [total],
+        );
+    final csv = ReportCsvBuilder.buildTransactions(
+      from: now,
+      to: now,
+      generatedAt: now,
+      txns: [row(1, 350, 'completed'), row(2, 80, 'voided')],
+      items: [
+        SaleItemExportRow(
+          saleId: 1,
+          productName: 'Burger',
+          variantName: 'Regular',
+          qty: 1,
+          unitPrice: 350,
+          discountAmount: 0,
+        ),
+        SaleItemExportRow(
+          saleId: 2,
+          productName: 'Fries',
+          variantName: 'Regular',
+          qty: 1,
+          unitPrice: 80,
+          discountAmount: 0,
+        ),
+      ],
+    );
+    expect(csv, contains('Total Transactions,2'));
+    expect(csv, contains('Gross Total,350.00'));
+    expect(csv, contains('Net Total,350.00'));
+    expect(csv, contains('Burger'));
+    expect(csv, isNot(contains('Fries')));
   });
 
   test('cashFunds reports each shift drawer that overlaps the range', () async {

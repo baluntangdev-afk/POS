@@ -121,7 +121,10 @@ class AppUpdateClient {
     final current = int.tryParse(info.buildNumber) ?? 0;
     final response = await _dio.get<dynamic>(
       manifest,
-      options: Options(responseType: ResponseType.json),
+      options: Options(
+        responseType: ResponseType.json,
+        headers: const {'Cache-Control': 'no-cache'},
+      ),
     );
     return parseAppUpdate(response.data, currentCode: current);
   }

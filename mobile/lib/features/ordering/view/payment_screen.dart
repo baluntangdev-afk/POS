@@ -25,6 +25,7 @@ import '../state/ordering_notifier.dart';
 import 'cash_payment_sheet.dart';
 import 'reference_payment_sheet.dart';
 import 'split_payment_sheet.dart';
+import '../../cash_fund/state/cash_fund_notifier.dart';
 
 /// A payment method as configured in Settings, resolved to an internal id
 /// used by the rest of the app. Methods labelled 'Cash' map to the 'cash'
@@ -100,6 +101,7 @@ class PaymentScreen extends HookConsumerWidget {
 
         ref.invalidate(transactionsProvider);
         ref.invalidate(xReadingProvider);
+        ref.invalidate(openCashDrawersProvider);
         ref.invalidate(zReadingProvider);
         ref.invalidate(dailyReportProvider);
 

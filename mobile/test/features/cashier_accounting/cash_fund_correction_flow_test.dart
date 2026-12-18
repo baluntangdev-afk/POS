@@ -51,10 +51,10 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('PHP 500.00 since'), findsOneWidget);
+    expect(find.text('PHP 500.00'), findsWidgets);
 
     Future<void> startCorrection() async {
-      await tester.tap(find.text('Correct'));
+      await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       expect(find.text('Authorize cash fund correction'), findsOneWidget);
     }
@@ -91,6 +91,75 @@ void main() {
     await tester.pumpAndSettle();
 
     expect((await db.cashierAccountingDao.getOpenCashFund(cashierId))!.amount, 750);
-    expect(find.textContaining('PHP 750.00 since'), findsOneWidget);
+    expect(find.text('PHP 750.00'), findsWidgets);
+  });
+
+  testWidgets('a supervisor sees every open drawer and still needs a PIN to edit one',
+      (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final anaId = await db.into(db.usersTable).insert(UsersTableCompanion.insert(
+          name: 'Ana',
+          role: 'cashier',
+          pinHash: BCrypt.hashpw('1111', BCrypt.gensalt()),
+        ));
+    final samId = await db.into(db.usersTable).insert(UsersTableCompanion.insert(
+          name: 'Sam',
+          role: 'supervisor',
+          pinHash: BCrypt.hashpw('2222', BCrypt.gensalt()),
+        ));
+    final openedAt = DateTime.now().subtract(const Duration(hours: 1));
+    await db.cashierAccountingDao.openCashFund(cashierId: anaId, amount: 1000, openedAt: openedAt);
+    final saleId = await db.salesDao.insertSale(SalesTableCompanion.insert(
+      total: 153,
+      type: 'dine_in',
+      cashierId: anaId,
+      status: 'completed',
+      createdAt: openedAt.add(const Duration(minutes: 5)),
+    ));
+    await db.salesDao.insertPayment(PaymentsTableCompanion.insert(
+      saleId: saleId,
+      method: 'cash',
+      amount: 153,
+      createdAt: openedAt.add(const Duration(minutes: 5)),
+    ));
+
+    final container = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      appClockProvider.overrideWithValue(appClock),
+    ]);
+    addTearDown(container.dispose);
+    expect(await container.read(authNotifierProvider.notifier).login(samId, '2222'), isTrue);
+
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: CashierAccountingHubScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Ana · since'), findsOneWidget);
+    expect(find.text('PHP 1,000.00'), findsOneWidget);
+    expect(find.text('PHP 153.00'), findsOneWidget);
+    expect(find.text('PHP 1,153.00'), findsOneWidget);
+
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Authorize cash fund correction'), findsOneWidget);
+    await tester.tap(find.text('Authorizer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sam (supervisor)').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '2222');
+    await tester.tap(find.text('Authorize'));
+    await tester.pumpAndSettle();
+    expect(find.text('Correct cash fund - Ana'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '1200');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect((await db.cashierAccountingDao.getOpenCashFund(anaId))!.amount, 1200);
+    expect(find.text('PHP 1,353.00'), findsOneWidget);
   });
 }

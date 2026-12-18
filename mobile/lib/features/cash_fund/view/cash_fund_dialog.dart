@@ -11,20 +11,34 @@ import '../state/cash_fund_notifier.dart';
 
 /// Blocking prompt for the cash fund (beginning balance): the cash counted in
 /// the drawer before the shift starts. Pops `true` once saved, `false` if the
-/// cashier backs out. With [correcting] set, edits the open fund's amount.
-Future<bool?> showCashFundDialog(BuildContext context, {double? correcting}) {
+/// cashier backs out. With [correcting] set, edits the open fund's amount —
+/// [cashierId]'s fund when given, else the signed-in cashier's.
+Future<bool?> showCashFundDialog(
+  BuildContext context, {
+  double? correcting,
+  int? cashierId,
+  String? cashierName,
+}) {
   return showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => CashFundDialog(correcting: correcting),
+    builder: (_) => CashFundDialog(
+      correcting: correcting,
+      cashierId: cashierId,
+      cashierName: cashierName,
+    ),
   );
 }
 
 class CashFundDialog extends HookConsumerWidget {
-  const CashFundDialog({super.key, this.correcting});
+  const CashFundDialog({super.key, this.correcting, this.cashierId, this.cashierName});
 
   /// Current amount of the open fund when fixing a mistyped count.
   final double? correcting;
+
+  /// Whose fund is corrected; null means the signed-in cashier's.
+  final int? cashierId;
+  final String? cashierName;
 
   static const _quickAmounts = [0, 500, 1000, 2000];
 
@@ -48,7 +62,7 @@ class CashFundDialog extends HookConsumerWidget {
       error.value = null;
       try {
         final notifier = ref.read(cashFundProvider.notifier);
-        await (editing ? notifier.correct(amount) : notifier.open(amount));
+        await (editing ? notifier.correct(amount, cashierId: cashierId) : notifier.open(amount));
         if (context.mounted) Navigator.of(context).pop(true);
       } catch (_) {
         error.value = 'Could not save the cash fund. Try again.';
@@ -59,7 +73,13 @@ class CashFundDialog extends HookConsumerWidget {
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        title: Text(editing ? 'Correct cash fund' : 'Start your shift'),
+        title: Text(
+          !editing
+              ? 'Start your shift'
+              : cashierName == null
+                  ? 'Correct cash fund'
+                  : 'Correct cash fund - $cashierName',
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

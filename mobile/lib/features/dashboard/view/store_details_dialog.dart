@@ -23,7 +23,12 @@ Future<void> showStoreDetailsDialog(
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => StoreDetailsDialog(onSignOut: onSignOut),
+    // Setup is required (Sign Out is the way out); letting Back close it would
+    // reopen it empty and throw away what was typed.
+    builder: (_) => PopScope(
+      canPop: false,
+      child: StoreDetailsDialog(onSignOut: onSignOut),
+    ),
   );
 }
 

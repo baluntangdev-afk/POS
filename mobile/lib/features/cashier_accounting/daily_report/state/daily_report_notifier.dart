@@ -168,6 +168,7 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
     ref.invalidate(dailyReportHistoryProvider);
     // The shift's cash fund ended with this report; ordering will ask for a new one.
     ref.invalidate(cashFundProvider);
+    ref.invalidate(openCashDrawersProvider);
 
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(_load);

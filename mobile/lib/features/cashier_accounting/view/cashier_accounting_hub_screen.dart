@@ -405,24 +405,29 @@ class _CashFundCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fund = ref.watch(cashFundProvider).value;
+    final drawers = ref.watch(openCashDrawersProvider).value ?? const <CashDrawer>[];
     final auth = ref.watch(authNotifierProvider);
-    final isManager = auth is AuthAuthenticated && auth.user.isAdminOrSupervisor;
+    final me = auth is AuthAuthenticated ? auth.user : null;
+    final money = NumberFormat('#,##0.00');
 
-    Future<void> correct(CashFund open) async {
-      // Changing the starting cash changes the expected drawer, so cashiers
-      // need a supervisor to sign off.
-      if (!isManager) {
-        final authorized = await showDialog<RefundAuthResult>(
-          context: context,
-          builder: (_) => const RefundAuthDialog(
-            title: 'Authorize cash fund correction',
-            message: 'Enter a supervisor or admin PIN to change the starting cash.',
-          ),
-        );
-        if (authorized == null || !context.mounted) return;
-      }
-      final saved = await showCashFundDialog(context, correcting: open.amount);
+    Future<void> edit(CashDrawer drawer) async {
+      // The starting cash sets the expected drawer, so every change needs a
+      // supervisor or admin to sign off with their PIN.
+      final authorized = await showDialog<RefundAuthResult>(
+        context: context,
+        builder: (_) => const RefundAuthDialog(
+          title: 'Authorize cash fund correction',
+          message: 'Enter a supervisor or admin PIN to change the starting cash.',
+        ),
+      );
+      if (authorized == null || !context.mounted) return;
+      final isOwn = drawer.cashierId == me?.id;
+      final saved = await showCashFundDialog(
+        context,
+        correcting: drawer.startingCash,
+        cashierId: drawer.cashierId,
+        cashierName: isOwn ? null : drawer.cashierName,
+      );
       if (saved == true && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Cash fund updated')),
@@ -430,42 +435,71 @@ class _CashFundCard extends ConsumerWidget {
       }
     }
 
+    Widget row(String label, double value, {bool bold = false}) => Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: (bold ? AppTextStyles.labelLg : AppTextStyles.bodySm)
+                      .copyWith(color: bold ? null : AppColors.textSecondary),
+                ),
+              ),
+              Text(
+                'PHP ${money.format(value)}',
+                style: bold ? AppTextStyles.labelLg : AppTextStyles.bodySm,
+              ),
+            ],
+          ),
+        );
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.md,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         boxShadow: AppShadows.card,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Text('Starting cash (cash fund)', style: AppTextStyles.headingSm),
+          if (drawers.isEmpty) ...[
+            const Gap(4),
+            Text(
+              'No cash fund open. You will be asked for it on your next order.',
+              style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+          for (final drawer in drawers) ...[
+            const Gap(AppSpacing.sm),
+            Row(
               children: [
-                Text('Cash fund', style: AppTextStyles.headingSm),
-                Text(
-                  fund == null
-                      ? 'No cash fund open. You will be asked for it on your next order.'
-                      : 'PHP ${fund.amount.toStringAsFixed(2)} since '
-                          '${DateFormat('MMM d, h:mm a').format(fund.openedAt.toLocal())}',
-                  style: AppTextStyles.bodySm.copyWith(
-                    color: AppColors.textSecondary,
+                Expanded(
+                  child: Text(
+                    '${drawer.cashierId == me?.id ? 'You' : drawer.cashierName}'
+                    ' · since ${DateFormat('MMM d, h:mm a').format(drawer.openedAt.toLocal())}',
+                    style: AppTextStyles.labelMd,
                   ),
+                ),
+                TextButton(
+                  onPressed: () => edit(drawer),
+                  child: const Text('Edit'),
                 ),
               ],
             ),
+            row('Starting cash', drawer.startingCash),
+            row('Cash sales', drawer.cashSales),
+            if (drawer.cashRefunds > 0) row('Less: cash refunds', drawer.cashRefunds),
+            row('Expected in drawer', drawer.expectedCash, bold: true),
+          ],
+          const Gap(AppSpacing.sm),
+          Text(
+            'Editing needs a supervisor or admin PIN. The cash fund closes when '
+            'the cashier closes their Daily Report; the next order asks for a new one.',
+            style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
           ),
-          if (fund != null)
-            TextButton(
-              onPressed: () => correct(fund),
-              child: const Text('Correct'),
-            ),
         ],
       ),
     );

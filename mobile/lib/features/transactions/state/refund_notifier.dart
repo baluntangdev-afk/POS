@@ -8,6 +8,7 @@ import '../../ordering/entities/receipt_item.dart';
 import '../../ordering/repositories/receipt_repository.dart';
 import '../../ordering/use_cases/process_refund.dart';
 import 'transactions_notifier.dart';
+import '../../cash_fund/state/cash_fund_notifier.dart';
 
 final refundProvider =
     AsyncNotifierProvider.autoDispose.family<RefundNotifier, RefundData, int>(
@@ -128,6 +129,7 @@ class RefundNotifier extends AsyncNotifier<RefundData> {
     ref.invalidateSelf();
     ref.invalidate(transactionsProvider);
     ref.invalidate(xReadingProvider);
+    ref.invalidate(openCashDrawersProvider);
     ref.invalidate(zReadingProvider);
     ref.invalidate(dailyReportProvider);
     await future;

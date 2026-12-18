@@ -16,6 +16,7 @@ import '../../cashier_accounting/z_reading/state/z_reading_notifier.dart';
 import '../../ordering/state/receipt_notifier.dart';
 import '../../ordering/use_cases/void_sale.dart';
 import '../state/transactions_notifier.dart';
+import '../../cash_fund/state/cash_fund_notifier.dart';
 
 class VoidTransactionDialog extends HookConsumerWidget {
   const VoidTransactionDialog({
@@ -104,6 +105,7 @@ class VoidTransactionDialog extends HookConsumerWidget {
       ref.invalidate(transactionsProvider);
       ref.invalidate(receiptProvider(saleId));
       ref.invalidate(xReadingProvider);
+      ref.invalidate(openCashDrawersProvider);
       ref.invalidate(zReadingProvider);
       ref.invalidate(dailyReportProvider);
 

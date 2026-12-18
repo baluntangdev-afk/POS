@@ -38,22 +38,83 @@ class CashFundNotifier extends AsyncNotifier<CashFund?> {
       openedAt: ref.read(appClockProvider).now(),
     );
     ref.invalidateSelf();
+    ref.invalidate(openCashDrawersProvider);
     await future;
   }
 
-  /// Fixes a mistyped starting cash on the open fund.
-  Future<void> correct(double amount) async {
+  /// Fixes a mistyped starting cash on an open fund — the signed-in cashier's
+  /// own, or [cashierId]'s when a supervisor edits another cashier's drawer.
+  Future<void> correct(double amount, {int? cashierId}) async {
     if (amount < 0) throw ArgumentError.value(amount, 'amount', 'must not be negative');
     final auth = ref.read(authNotifierProvider);
     if (auth is! AuthAuthenticated) throw StateError('Sign in before correcting a cash fund.');
     await ref
         .read(databaseProvider)
         .cashierAccountingDao
-        .correctOpenCashFund(cashierId: auth.user.id, amount: amount);
+        .correctOpenCashFund(cashierId: cashierId ?? auth.user.id, amount: amount);
     ref.invalidateSelf();
+    ref.invalidate(openCashDrawersProvider);
     await future;
   }
 }
 
 final cashFundProvider =
     AsyncNotifierProvider<CashFundNotifier, CashFund?>(CashFundNotifier.new);
+
+/// An open cash fund with the cash taken since it opened.
+class CashDrawer {
+  const CashDrawer({
+    required this.cashierId,
+    required this.cashierName,
+    required this.startingCash,
+    required this.openedAt,
+    required this.cashSales,
+    required this.cashRefunds,
+  });
+
+  final int cashierId;
+  final String cashierName;
+  final double startingCash;
+  final DateTime openedAt;
+  final double cashSales;
+  final double cashRefunds;
+
+  double get expectedCash => startingCash + cashSales - cashRefunds;
+}
+
+/// Open drawers the signed-in user may see: every cashier's for admins and
+/// supervisors, only their own for cashiers. Recomputed each time it is watched
+/// afresh so the cash figures are current.
+final openCashDrawersProvider = FutureProvider.autoDispose<List<CashDrawer>>((ref) async {
+  final auth = ref.watch(authNotifierProvider);
+  if (auth is! AuthAuthenticated) return const [];
+  final db = ref.watch(databaseProvider);
+  final now = ref.read(appClockProvider).now();
+  final storeInfo = await db.storeInfoDao.getStoreInfo();
+  final storeId = (storeInfo?.storeId.isNotEmpty ?? false) ? storeInfo!.storeId : null;
+
+  final funds = await db.cashierAccountingDao.getOpenCashFunds();
+  final visible = auth.user.isAdminOrSupervisor
+      ? funds
+      : funds.where((f) => f.fund.cashierId == auth.user.id);
+
+  return [
+    for (final f in visible)
+      await () async {
+        final cash = await db.salesDao.getShiftCashForCashier(
+          f.fund.openedAt,
+          now,
+          f.fund.cashierId,
+          storeId: storeId,
+        );
+        return CashDrawer(
+          cashierId: f.fund.cashierId,
+          cashierName: f.cashierName,
+          startingCash: f.fund.amount,
+          openedAt: f.fund.openedAt,
+          cashSales: cash.cashSales,
+          cashRefunds: cash.cashRefunds,
+        );
+      }(),
+  ];
+});

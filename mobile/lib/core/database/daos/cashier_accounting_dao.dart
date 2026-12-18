@@ -39,6 +39,24 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     ];
   }
 
+  /// Every cash fund not yet closed by a Daily Report, oldest first, with the
+  /// cashier's name.
+  Future<List<({CashierCashFundsTableData fund, String cashierName})>> getOpenCashFunds() async {
+    final rows = await customSelect(
+      'SELECT f.*, COALESCE(u.name, \'\') AS cashier_name '
+      'FROM cashier_cash_funds f LEFT JOIN users u ON u.id = f.cashier_id '
+      'WHERE f.closed_at IS NULL ORDER BY f.opened_at',
+      readsFrom: {cashierCashFundsTable},
+    ).get();
+    return [
+      for (final r in rows)
+        (
+          fund: cashierCashFundsTable.map(r.data),
+          cashierName: r.read<String>('cashier_name'),
+        ),
+    ];
+  }
+
   /// Fixes the amount of [cashierId]'s open cash fund (a mistyped count).
   /// Throws [StateError] when no fund is open.
   Future<void> correctOpenCashFund({required int cashierId, required double amount}) async {

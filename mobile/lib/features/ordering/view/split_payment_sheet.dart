@@ -8,8 +8,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../entities/sale_payment.dart';
-import 'cash_payment_sheet.dart';
-import 'reference_payment_sheet.dart';
 
 double _round2(double value) => (value * 100).round() / 100;
 
@@ -47,35 +45,19 @@ class _SplitPaymentSheet extends HookWidget {
 
     Future<void> addPayment(String label) async {
       final isCash = label == 'Cash';
-      final amount = await _askAmount(context, label: label, remaining: remaining);
-      if (amount == null || !context.mounted) return;
-
-      if (isCash) {
-        final received = await showCashPaymentSheet(context, totalDue: amount);
-        if (received == null) return;
-        payments.value = [
-          ...payments.value,
-          SalePayment(method: 'cash', amountPaid: amount, cashReceived: received),
-        ];
-      } else {
-        final reference = await showReferencePaymentSheet(
-          context,
-          methodLabel: label,
-          totalDue: amount,
-        );
-        if (reference == null) return;
-        payments.value = [
-          ...payments.value,
-          SalePayment(
-            method: label,
-            amountPaid: amount,
-            cashReceived: amount,
-            reference: reference,
-          ),
-        ];
-      }
+      // One dialog collects everything for this tender (amount, plus cash
+      // received or the reference), so nothing is asked twice.
+      final tender = await showDialog<SalePayment>(
+        context: context,
+        builder: (_) => _TenderDialog(
+          label: label,
+          isCash: isCash,
+          remaining: remaining,
+        ),
+      );
+      if (tender == null) return;
+      payments.value = [...payments.value, tender];
     }
-
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -169,30 +151,28 @@ class _SplitPaymentSheet extends HookWidget {
   }
 }
 
-Future<double?> _askAmount(
-  BuildContext context, {
-  required String label,
-  required double remaining,
-}) {
-  return showDialog<double>(
-    context: context,
-    builder: (_) => _AmountDialog(label: label, remaining: remaining),
-  );
-}
-
-class _AmountDialog extends HookWidget {
-  const _AmountDialog({required this.label, required this.remaining});
+class _TenderDialog extends HookWidget {
+  const _TenderDialog({
+    required this.label,
+    required this.isCash,
+    required this.remaining,
+  });
 
   final String label;
+  final bool isCash;
   final double remaining;
 
   @override
   Widget build(BuildContext context) {
-    final controller = useTextEditingController(text: remaining.toStringAsFixed(2));
+    final amountController = useTextEditingController(text: remaining.toStringAsFixed(2));
+    final receivedController = useTextEditingController(text: remaining.toStringAsFixed(2));
+    final referenceController = useTextEditingController();
+    // Cash received follows the amount until the cashier edits it themselves.
+    final receivedEdited = useState(false);
     final error = useState<String?>(null);
 
     void submit() {
-      final value = double.tryParse(controller.text.trim());
+      final value = double.tryParse(amountController.text.trim());
       if (value == null || value <= 0) {
         error.value = 'Enter an amount above zero.';
         return;
@@ -202,42 +182,106 @@ class _AmountDialog extends HookWidget {
         error.value = 'That is more than the remaining PHP ${remaining.toStringAsFixed(2)}.';
         return;
       }
-      Navigator.of(context).pop(amount);
+      if (isCash) {
+        final received = _round2(double.tryParse(receivedController.text.trim()) ?? 0);
+        if (received + 0.004 < amount) {
+          error.value = 'Cash received is less than PHP ${amount.toStringAsFixed(2)}.';
+          return;
+        }
+        Navigator.of(context).pop(
+          SalePayment(method: 'cash', amountPaid: amount, cashReceived: received),
+        );
+      } else {
+        final reference = referenceController.text.trim();
+        if (reference.isEmpty) {
+          error.value = 'Enter the reference number.';
+          return;
+        }
+        Navigator.of(context).pop(
+          SalePayment(
+            method: label,
+            amountPaid: amount,
+            cashReceived: amount,
+            reference: reference,
+          ),
+        );
+      }
     }
 
+    const amountFormatter = r'^\d*\.?\d{0,2}';
     return AlertDialog(
-      title: Text('$label amount'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Remaining: PHP ${remaining.toStringAsFixed(2)}',
-            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
-          ),
-          const Gap(AppSpacing.sm),
-          TextField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
-            decoration: InputDecoration(
-              prefixText: 'PHP ',
-              border: const OutlineInputBorder(),
-              errorText: error.value,
+      title: Text('$label payment'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Remaining: PHP ${remaining.toStringAsFixed(2)}',
+              style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
             ),
-            onSubmitted: (_) => submit(),
-          ),
-        ],
+            const Gap(AppSpacing.md),
+            TextField(
+              controller: amountController,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(amountFormatter))],
+              decoration: const InputDecoration(
+                labelText: 'Amount to pay with this method',
+                prefixText: 'PHP ',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) {
+                error.value = null;
+                if (isCash && !receivedEdited.value) receivedController.text = v;
+              },
+              textInputAction: TextInputAction.next,
+            ),
+            const Gap(AppSpacing.md),
+            if (isCash)
+              TextField(
+                controller: receivedController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(amountFormatter))],
+                decoration: const InputDecoration(
+                  labelText: 'Cash received from customer',
+                  helperText: 'Only change this if the customer hands over more.',
+                  prefixText: 'PHP ',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) {
+                  receivedEdited.value = true;
+                  error.value = null;
+                },
+                onSubmitted: (_) => submit(),
+              )
+            else
+              TextField(
+                controller: referenceController,
+                decoration: const InputDecoration(
+                  labelText: 'Reference number',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (_) => error.value = null,
+                onSubmitted: (_) => submit(),
+              ),
+            if (error.value != null) ...[
+              const Gap(AppSpacing.sm),
+              Text(
+                error.value!,
+                style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
+              ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(onPressed: submit, child: const Text('Next')),
+        FilledButton(onPressed: submit, child: const Text('Add')),
       ],
     );
   }
 }
-
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({required this.label, required this.amount, this.emphasize = false});
 

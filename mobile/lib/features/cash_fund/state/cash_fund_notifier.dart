@@ -1,6 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../../core/providers/database_provider.dart';
+import '../../../core/services/clock/app_clock.dart';
 import '../../auth/state/auth_providers.dart';
 import '../../auth/state/auth_state.dart';
 
@@ -31,7 +32,11 @@ class CashFundNotifier extends AsyncNotifier<CashFund?> {
     final auth = ref.read(authNotifierProvider);
     if (auth is! AuthAuthenticated) throw StateError('Sign in before opening a cash fund.');
     final db = ref.read(databaseProvider);
-    await db.cashierAccountingDao.openCashFund(cashierId: auth.user.id, amount: amount);
+    await db.cashierAccountingDao.openCashFund(
+      cashierId: auth.user.id,
+      amount: amount,
+      openedAt: ref.read(appClockProvider).now(),
+    );
     ref.invalidateSelf();
     await future;
   }

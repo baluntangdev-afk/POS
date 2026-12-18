@@ -72,7 +72,7 @@ abstract final class XReadingPrintDocument {
         currency: currency);
 
     _sectionHeader(instructions, 'CASH COLLECTED');
-    _amountRow(instructions, 'Starting Cash (Cash Fund)', data.startingCash,
+    _amountRow(instructions, 'Opening Cash in Drawer', data.startingCash,
         currency: currency);
     _amountRow(
         instructions, 'Cash Collected', data.cashCollected, currency: currency);

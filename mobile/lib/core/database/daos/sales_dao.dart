@@ -962,6 +962,32 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
     return result.read<int>('qty');
   }
 
+  /// Cash taken in `[from, before)` — the end is exclusive so a sale made in
+  /// the same instant as a report boundary is never counted in both the
+  /// carried-over opening cash and the current period.
+  Future<double> getCashSalesBeforeForCashier(
+    DateTime from,
+    DateTime before,
+    int cashierId, {
+    String? storeId,
+  }) async {
+    final storeFilter = (storeId != null) ? ' AND s.store_id = ?' : '';
+    final result = await customSelect(
+      'SELECT COALESCE(SUM(p.amount), 0) as total '
+      'FROM sales s JOIN payments p ON p.sale_id = s.id AND p.method = ? '
+      'WHERE s.created_at >= ? AND s.created_at < ? AND s.status = ? AND s.cashier_id = ?$storeFilter',
+      variables: [
+        Variable.withString('cash'),
+        Variable.withDateTime(from),
+        Variable.withDateTime(before),
+        Variable.withString('completed'),
+        Variable.withInt(cashierId),
+        if (storeId != null) Variable.withString(storeId),
+      ],
+      readsFrom: {salesTable, paymentsTable},
+    ).getSingle();
+    return result.read<double>('total');
+  }
   Future<({double total, int count})> getCashSalesForDateRange(
     DateTime from,
     DateTime to, {

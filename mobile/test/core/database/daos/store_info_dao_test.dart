@@ -40,9 +40,10 @@ void main() {
       ),
     );
 
+    // Cash is seeded on open and always present.
     var methods = await db.storeInfoDao.getAllPaymentMethods();
-    expect(methods, hasLength(1));
-    expect(methods.first.label, 'GCash');
+    expect(methods.map((m) => m.label), ['Cash', 'GCash']);
+    var gcash = methods.singleWhere((m) => m.id == id);
 
     // Partial update: only accountNumber changes. sortOrder isn't passed —
     // this must NOT reset sortOrder to its column default (proves the DAO
@@ -52,12 +53,13 @@ void main() {
       const PaymentMethodsTableCompanion(accountNumber: Value('09179999999')),
     );
     methods = await db.storeInfoDao.getAllPaymentMethods();
-    expect(methods.first.accountNumber, '09179999999');
-    expect(methods.first.label, 'GCash');
-    expect(methods.first.sortOrder, 5);
+    gcash = methods.singleWhere((m) => m.id == id);
+    expect(gcash.accountNumber, '09179999999');
+    expect(gcash.label, 'GCash');
+    expect(gcash.sortOrder, 5);
 
     await db.storeInfoDao.deletePaymentMethod(id);
     methods = await db.storeInfoDao.getAllPaymentMethods();
-    expect(methods, isEmpty);
+    expect(methods.map((m) => m.label), ['Cash']);
   });
 }

@@ -83,6 +83,9 @@ void main() {
     await v6db.customStatement(
       'CREATE TABLE z_readings (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
     );
+    await v6db.customStatement(
+      'CREATE TABLE daily_reports (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)',
+    );
     await v6db.customStatement('PRAGMA user_version = 6');
     await v6db.close();
 

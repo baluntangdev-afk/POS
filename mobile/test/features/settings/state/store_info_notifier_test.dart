@@ -57,9 +57,10 @@ void main() {
           accountNumber: '09171234567',
         );
 
+    // Cash is seeded on open and always present.
     var methods = await container.read(paymentMethodsProvider.future);
-    expect(methods, hasLength(1));
-    final id = methods.first.id;
+    expect(methods.map((m) => m.label), ['Cash', 'GCash']);
+    final id = methods.singleWhere((m) => m.label == 'GCash').id;
 
     await container.read(paymentMethodsProvider.notifier).edit(
           id: id,
@@ -68,10 +69,10 @@ void main() {
           accountNumber: '09179999999',
         );
     methods = await container.read(paymentMethodsProvider.future);
-    expect(methods.first.accountNumber, '09179999999');
+    expect(methods.singleWhere((m) => m.id == id).accountNumber, '09179999999');
 
     await container.read(paymentMethodsProvider.notifier).delete(id);
     methods = await container.read(paymentMethodsProvider.future);
-    expect(methods, isEmpty);
+    expect(methods.map((m) => m.label), ['Cash']);
   });
 }

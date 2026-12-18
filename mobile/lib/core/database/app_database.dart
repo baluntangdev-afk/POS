@@ -331,24 +331,29 @@ class AppDatabase extends _$AppDatabase {
           // only product_name never got category_name. v19 re-checks each
           // column on its own.
           if (from < 19) {
+            // Snapshot names for existing sales from the legacy catalog,
+            // falling back to Cartivo. Either catalog may be absent on disk.
+            final hasLegacy = await _hasTable('products');
+            final hasGroups = hasLegacy && await _hasTable('product_groups');
+            final hasCartivo = await _hasTable('cartivo_products');
             if (!await _hasColumn('sale_items', 'product_name')) {
               await m.addColumn(saleItemsTable, saleItemsTable.productName);
-              // Snapshot names for existing sales from the legacy catalog,
-              // falling back to Cartivo.
-              await customStatement(
-                'UPDATE sale_items SET product_name = COALESCE('
-                '(SELECT p.name FROM products p WHERE p.id = sale_items.product_id), '
-                '(SELECT cp.name FROM cartivo_products cp WHERE cp.product_id = sale_items.product_id))',
-              );
+              await _backfillSaleItems('product_name', [
+                if (hasLegacy)
+                  '(SELECT p.name FROM products p WHERE p.id = sale_items.product_id)',
+                if (hasCartivo)
+                  '(SELECT cp.name FROM cartivo_products cp WHERE cp.product_id = sale_items.product_id)',
+              ]);
             }
             if (!await _hasColumn('sale_items', 'category_name')) {
               await m.addColumn(saleItemsTable, saleItemsTable.categoryName);
-              await customStatement(
-                'UPDATE sale_items SET category_name = COALESCE('
-                '(SELECT pg.name FROM products p JOIN product_groups pg ON pg.id = p.group_id '
-                'WHERE p.id = sale_items.product_id), '
-                '(SELECT cp.category FROM cartivo_products cp WHERE cp.product_id = sale_items.product_id))',
-              );
+              await _backfillSaleItems('category_name', [
+                if (hasGroups)
+                  '(SELECT pg.name FROM products p JOIN product_groups pg ON pg.id = p.group_id '
+                      'WHERE p.id = sale_items.product_id)',
+                if (hasCartivo)
+                  '(SELECT cp.category FROM cartivo_products cp WHERE cp.product_id = sale_items.product_id)',
+              ]);
             }
           }
           if (from < 20) {
@@ -401,6 +406,10 @@ class AppDatabase extends _$AppDatabase {
     final m = createMigrator();
     for (final table in allTables) {
       final rows = await customSelect('PRAGMA table_info(${table.actualTableName})').get();
+      if (rows.isEmpty) {
+        await m.createTable(table);
+        continue;
+      }
       final existing = rows.map((r) => r.read<String>('name')).toSet();
       for (final column in table.$columns) {
         if (existing.contains(column.$name)) continue;
@@ -411,6 +420,20 @@ class AppDatabase extends _$AppDatabase {
         }
       }
     }
+  }
+
+  Future<bool> _hasTable(String table) async {
+    final rows = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(table)],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  Future<void> _backfillSaleItems(String column, List<String> sources) async {
+    if (sources.isEmpty) return;
+    final value = sources.length == 1 ? sources.single : 'COALESCE(${sources.join(', ')})';
+    await customStatement('UPDATE sale_items SET $column = $value');
   }
 
   Future<bool> _hasColumn(String table, String column) async {

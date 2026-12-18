@@ -13,8 +13,11 @@ import java.io.File
 
 /**
  * Hands a downloaded APK to the Android package installer so the app can update itself.
- * Replies "need_permission" (and opens the settings page) when installs from this app
- * are not allowed yet.
+ *
+ * - `canInstall`: whether Android lets this app install APKs ("Install unknown apps").
+ * - `openInstallSettings`: opens that Android settings page for this app.
+ * - `installApk`: replies "need_permission" (and opens the settings page) when installs
+ *   from this app are not allowed yet.
  */
 class AppUpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
@@ -31,23 +34,25 @@ class AppUpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method != "installApk") {
-            result.notImplemented()
-            return
+        when (call.method) {
+            "canInstall" -> result.success(canInstallPackages())
+            "openInstallSettings" -> {
+                openInstallSettings()
+                result.success(null)
+            }
+            "installApk" -> installApk(call, result)
+            else -> result.notImplemented()
         }
+    }
+
+    private fun installApk(call: MethodCall, result: MethodChannel.Result) {
         val path = call.argument<String>("path")
         if (path.isNullOrBlank()) {
             result.error("bad_args", "path required", null)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
-            val settings = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}"),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(settings)
+        if (!canInstallPackages()) {
+            openInstallSettings()
             result.success("need_permission")
             return
         }
@@ -69,6 +74,20 @@ class AppUpdatePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         } catch (error: Exception) {
             result.error("install_failed", error.message, null)
         }
+    }
+
+    /** True when Android lets this app hand APKs to the installer (always true before Android 8). */
+    private fun canInstallPackages(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            context.packageManager.canRequestPackageInstalls()
+
+    /** Opens "Install unknown apps" for this app so the user can switch it on. */
+    private fun openInstallSettings() {
+        val settings = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(settings)
     }
 
     companion object {

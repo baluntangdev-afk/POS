@@ -150,6 +150,13 @@ class AppUpdateClient {
     return path;
   }
 
+  /// Whether Android currently lets this app install APKs.
+  Future<bool> canInstall() async =>
+      await channel.invokeMethod<bool>('canInstall') ?? true;
+
+  /// Opens Android's "Install unknown apps" page for this app.
+  Future<void> openInstallSettings() => channel.invokeMethod<void>('openInstallSettings');
+
   Future<InstallStatus> install(String path) async {
     final value = await channel.invokeMethod<String>('installApk', {'path': path});
     return value == 'need_permission'

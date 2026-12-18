@@ -31,6 +31,34 @@ Future<bool> offerAppUpdate(
     ),
   );
   if (accepted != true || !context.mounted) return false;
+  if (!await client.canInstall()) {
+    if (!context.mounted) return false;
+    // Ask before downloading ~70 MB that Android would then refuse to install.
+    final openSettings = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Allow app updates'),
+        content: const Text(
+          'Android needs your permission before POS Mobile can install updates.\n\n'
+          'Tap "Open settings", switch on "Allow from this source", then come '
+          'back and check for updates again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Later'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Open settings'),
+          ),
+        ],
+      ),
+    );
+    if (openSettings == true) await client.openInstallSettings();
+    return false;
+  }
+  if (!context.mounted) return false;
   return downloadAndInstall(context, client, offer);
 }
 

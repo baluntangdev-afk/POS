@@ -20,10 +20,26 @@ class AppUpdateScreen extends HookConsumerWidget {
     final status = useState<String?>(null);
     final checking = useState(false);
 
+    final canInstall = useState<bool?>(null);
+
+    Future<void> refreshPermission() async {
+      try {
+        canInstall.value = await client.canInstall();
+      } catch (_) {
+        canInstall.value = true; // e.g. not on Android: nothing to ask for
+      }
+    }
+
     useEffect(() {
       client.currentVersionLabel().then((v) => version.value = v);
+      refreshPermission();
       return null;
     }, const []);
+
+    // The user toggles the permission in Android settings, then comes back.
+    useOnAppLifecycleStateChange((previous, current) {
+      if (current == AppLifecycleState.resumed) refreshPermission();
+    });
 
     Future<void> checkNow() async {
       if (appUpdateManifestUrl(kUpdateManifestUrl) == null) {
@@ -92,6 +108,60 @@ class AppUpdateScreen extends HookConsumerWidget {
                   Text(
                     status.value!,
                     style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const Gap(AppSpacing.lg),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Install permission', style: AppTextStyles.labelMd),
+                const Gap(4),
+                Row(
+                  children: [
+                    Icon(
+                      canInstall.value == false
+                          ? Icons.error_outline_rounded
+                          : Icons.check_circle_rounded,
+                      color: canInstall.value == false
+                          ? AppColors.textSecondary
+                          : Colors.green.shade700,
+                    ),
+                    const Gap(AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        canInstall.value == false
+                            ? 'Not allowed yet'
+                            : 'Allowed - updates can be installed',
+                        style: AppTextStyles.headingSm,
+                      ),
+                    ),
+                  ],
+                ),
+                const Gap(AppSpacing.sm),
+                Text(
+                  'Android asks you to allow POS Mobile to install updates '
+                  'once. Turn on "Allow from this source" in its settings.',
+                  style: AppTextStyles.bodyMd.copyWith(color: AppColors.textSecondary),
+                ),
+                if (canInstall.value == false) ...[
+                  const Gap(AppSpacing.lg),
+                  OutlinedButton.icon(
+                    onPressed: client.openInstallSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Open Android settings'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, AppSpacing.touchPreferred),
+                    ),
                   ),
                 ],
               ],

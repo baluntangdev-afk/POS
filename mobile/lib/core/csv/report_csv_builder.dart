@@ -16,12 +16,13 @@ abstract final class ReportCsvBuilder {
   static String buildXReading(
     XReadingData d,
     List<TransactionExportRow> txns,
-    List<SaleItemExportRow> items,
-  ) {
+    List<SaleItemExportRow> items, {
+    String storeName = '',
+  }) {
     final buf = StringBuffer();
     _writeHeader(buf, {
       'Report Type': 'X-Reading',
-      'Store Name': '',
+      'Store Name': storeName,
       'Cashier': d.cashierName,
       'Period Start': d.periodStart != null ? _fmtDateTime(d.periodStart!) : '',
       'Period End': _fmtDateTime(d.periodEnd),
@@ -57,11 +58,12 @@ abstract final class ReportCsvBuilder {
     List<TransactionExportRow> txns,
     List<SaleItemExportRow> items, {
     List<CashFundExportRow> cashFunds = const [],
+    String storeName = '',
   }) {
     final buf = StringBuffer();
     _writeHeader(buf, {
       'Report Type': 'Z-Reading',
-      'Store Name': '',
+      'Store Name': storeName,
       'Cashier': 'store',
       'Period Start': d.periodStart != null ? _fmtDateTime(d.periodStart!) : '',
       'Period End': _fmtDateTime(d.periodEnd),
@@ -105,12 +107,13 @@ abstract final class ReportCsvBuilder {
   static String buildDailyReport(
     DailyReportData d,
     List<TransactionExportRow> txns,
-    List<SaleItemExportRow> items,
-  ) {
+    List<SaleItemExportRow> items, {
+    String storeName = '',
+  }) {
     final buf = StringBuffer();
     _writeHeader(buf, {
       'Report Type': 'Daily Report',
-      'Store Name': '',
+      'Store Name': storeName,
       'Cashier': d.cashierName,
       'Period Start': d.periodStart != null ? _fmtDateTime(d.periodStart!) : '',
       'Period End': _fmtDateTime(d.periodEnd),

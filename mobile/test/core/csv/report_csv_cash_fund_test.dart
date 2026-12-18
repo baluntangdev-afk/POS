@@ -43,7 +43,9 @@ void main() {
       ),
       const [],
       const [],
+      storeName: 'Uncle Brew',
     );
+    expect(csv, contains('Store Name,Uncle Brew'));
     expect(csv, contains('Starting Cash (Cash Fund),1000.00'));
     expect(csv, contains('Shift Cash Sales,750.00'));
     expect(csv, contains('Cash Refunds,100.00'));
@@ -75,7 +77,9 @@ void main() {
       ),
       const [],
       const [],
+      storeName: 'Uncle Brew',
     );
+    expect(csv, contains('Store Name,Uncle Brew'));
     expect(csv, contains('Starting Cash (Cash Fund),1000.00'));
     expect(csv, contains('Cash Sales Count,3'));
     expect(csv, contains('Expected Cash in Drawer,1650.00'));
@@ -193,7 +197,7 @@ void main() {
       createdAt: start.add(const Duration(minutes: 5)),
     ));
 
-    final exporter = ReportCsvExporter(db.salesDao, db.cashierAccountingDao);
+    final exporter = ReportCsvExporter(db.salesDao, db.cashierAccountingDao, db.storeInfoDao);
     final funds = await exporter.cashFunds(
       start.subtract(const Duration(days: 1)),
       DateTime.now(),

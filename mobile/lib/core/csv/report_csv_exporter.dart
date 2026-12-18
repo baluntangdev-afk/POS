@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../database/daos/cashier_accounting_dao.dart';
 import '../database/daos/sales_dao.dart';
+import '../database/daos/store_info_dao.dart';
 import '../providers/database_provider.dart';
 import '../../features/cashier_accounting/daily_report/entities/daily_report_data.dart';
 import '../../features/cashier_accounting/x_reading/entities/x_reading_data.dart';
@@ -17,14 +18,18 @@ import 'report_csv_builder.dart';
 
 final reportCsvExporterProvider = Provider<ReportCsvExporter>((ref) {
   final db = ref.watch(databaseProvider);
-  return ReportCsvExporter(db.salesDao, db.cashierAccountingDao);
+  return ReportCsvExporter(db.salesDao, db.cashierAccountingDao, db.storeInfoDao);
 });
 
 class ReportCsvExporter {
-  ReportCsvExporter(this._salesDao, this._accountingDao);
+  ReportCsvExporter(this._salesDao, this._accountingDao, this._storeInfoDao);
 
   final SalesDao _salesDao;
   final CashierAccountingDao _accountingDao;
+  final StoreInfoDao _storeInfoDao;
+
+  Future<String> _storeName() async =>
+      (await _storeInfoDao.getStoreInfo())?.storeName ?? '';
 
   Future<String> exportXReading(XReadingData data, {int? cashierId}) async {
     final txns = await _salesDao.getTransactionsForExport(
@@ -34,7 +39,7 @@ class ReportCsvExporter {
     );
     final saleIds = txns.map((t) => t.id).toList();
     final items = await _salesDao.getSaleItemsForExport(saleIds);
-    final csv = ReportCsvBuilder.buildXReading(data, txns, items);
+    final csv = ReportCsvBuilder.buildXReading(data, txns, items, storeName: await _storeName());
     final filename = _filename('xreading', data.generatedAt, _cashierSlug(data.cashierName));
     return _saveAsCsv(csv, filename);
   }
@@ -48,7 +53,7 @@ class ReportCsvExporter {
     final saleIds = txns.map((t) => t.id).toList();
     final items = await _salesDao.getSaleItemsForExport(saleIds);
     final funds = await cashFunds(from, data.periodEnd);
-    final csv = ReportCsvBuilder.buildZReading(data, txns, items, cashFunds: funds);
+    final csv = ReportCsvBuilder.buildZReading(data, txns, items, cashFunds: funds, storeName: await _storeName());
     final filename = _filename('zreading', data.generatedAt, 'store');
     return _saveAsCsv(csv, filename);
   }
@@ -61,7 +66,7 @@ class ReportCsvExporter {
     );
     final saleIds = txns.map((t) => t.id).toList();
     final items = await _salesDao.getSaleItemsForExport(saleIds);
-    final csv = ReportCsvBuilder.buildDailyReport(data, txns, items);
+    final csv = ReportCsvBuilder.buildDailyReport(data, txns, items, storeName: await _storeName());
     final filename =
         _filename('dailyreport', data.generatedAt, _cashierSlug(data.cashierName));
     return _saveAsCsv(csv, filename);

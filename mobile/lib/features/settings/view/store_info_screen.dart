@@ -21,6 +21,7 @@ import '../../live_orders/state/merchant_device_notifier.dart';
 import '../../live_orders/view/device_registration_prompt.dart';
 import '../../live_orders/view/device_registration_status_card.dart';
 import '../state/merchant_verification_provider.dart';
+import 'merchant_name_lookup.dart';
 import '../state/store_info_notifier.dart';
 
 const _storeIdAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -438,6 +439,12 @@ class _StoreInfoForm extends HookConsumerWidget {
     final saving = useState(false);
     final merchantVerified =
         ref.watch(merchantVerificationProvider).value ?? false;
+    final lookup = useMerchantNameLookup(
+      ref,
+      storeIdCtrl: storeIdCtrl,
+      nameCtrl: nameCtrl,
+      terminalNameCtrl: terminalNameCtrl,
+    );
 
     Future<void> save() async {
       if (!(formKey.currentState?.validate() ?? false)) return;
@@ -477,6 +484,10 @@ class _StoreInfoForm extends HookConsumerWidget {
                 controller: storeIdCtrl,
                 decoration: InputDecoration(
                   labelText: 'Store ID',
+                  helperText: lookup.value == MerchantLookupStatus.idle
+                      ? null
+                      : storeIdHelperText(lookup.value, ''),
+                  helperMaxLines: 2,
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     icon: const Icon(Icons.refresh),

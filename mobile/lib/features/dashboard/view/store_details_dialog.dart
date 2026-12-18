@@ -9,6 +9,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../widgets/payment_methods_card.dart';
 import '../../../widgets/section_card.dart';
 import '../../settings/state/store_info_notifier.dart';
+import '../../settings/view/merchant_name_lookup.dart';
 import '../../settings/view/store_info_screen.dart'
     show
         generateStoreId,
@@ -48,6 +49,12 @@ class StoreDetailsDialog extends HookConsumerWidget {
     final tinCtrl = useTextEditingController(text: info?.tin ?? '');
     final terminalNameCtrl = useTextEditingController(
       text: info?.terminalName ?? '',
+    );
+    final lookup = useMerchantNameLookup(
+      ref,
+      storeIdCtrl: storeIdCtrl,
+      nameCtrl: nameCtrl,
+      terminalNameCtrl: terminalNameCtrl,
     );
     final isSubmitting = useState(false);
     final errorMessage = useState<String?>(null);
@@ -149,8 +156,11 @@ class StoreDetailsDialog extends HookConsumerWidget {
                         decoration: InputDecoration(
                           labelText: 'Store ID',
                           hintText: 'From your Cartivo account',
-                          helperText:
-                              'Use the Store ID shown in your Cartivo account.',
+                          helperText: storeIdHelperText(
+                            lookup.value,
+                            'Use the Store ID shown in your Cartivo account.',
+                          ),
+                          helperMaxLines: 2,
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             icon: const Icon(Icons.refresh),

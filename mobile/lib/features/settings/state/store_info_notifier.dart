@@ -7,6 +7,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../../config/feature_flags.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../data/backend_api/errors/api_exception.dart';
+import '../../../data/backend_api/sources/auth_api.dart';
 import '../../live_orders/repositories/webhook_auth_repository.dart';
 import '../../live_orders/state/merchant_device_notifier.dart';
 import '../../live_orders/state/webhook_auth_status_provider.dart';
@@ -193,6 +195,21 @@ class StoreInfoNotifier extends AsyncNotifier<StoreInfoTableData?> {
       return true;
     } on WebhookAuthException {
       return false;
+    }
+  }
+
+  /// The merchant name Cartivo has for [storeId], or null when the store is
+  /// unknown or the server can't be reached. Read-only: it stores no token and
+  /// registers no device, so it is safe to call while the user is still typing.
+  Future<String?> lookupMerchantName(String storeId) async {
+    final id = storeId.trim();
+    if (id.isEmpty) return null;
+    try {
+      final dto = await ref.read(authApiProvider).fetchToken(id);
+      final name = dto.merchantName?.trim() ?? '';
+      return name.isEmpty ? null : name;
+    } on ApiException {
+      return null;
     }
   }
 

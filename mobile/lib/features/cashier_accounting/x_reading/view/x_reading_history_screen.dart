@@ -207,6 +207,7 @@ class XReadingReprintScreen extends HookConsumerWidget {
       highestSale: row.highestSale,
       lowestSale: row.lowestSale,
       cashCollected: row.cashCollected,
+      startingCash: row.startingCash,
     );
   }
 }

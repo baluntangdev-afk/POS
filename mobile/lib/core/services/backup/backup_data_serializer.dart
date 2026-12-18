@@ -4,12 +4,13 @@ import 'package:crypto/crypto.dart';
 
 import '../../database/app_database.dart';
 
-/// All 18 tables, in an order that respects foreign-key dependencies
+/// All 19 tables, in an order that respects foreign-key dependencies
 /// (parents before children). Used for JSON dump keys, restore insert
 /// order, and — reversed — restore delete order.
 const List<String> kBackupTableOrder = [
   'store_info',
   'users',
+  'cashier_cash_funds',
   'product_groups',
   'products',
   'product_variants',

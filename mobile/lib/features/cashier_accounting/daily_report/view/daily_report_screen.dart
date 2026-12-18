@@ -182,8 +182,10 @@ class DailyReportBody extends StatelessWidget {
         ReportSection(
           title: 'CASH SALES',
           rows: [
+            ReportAmountRow('Starting Cash (Cash Fund)', data.startingCash),
             ReportAmountRow('Total Cash Sales', data.cashSalesTotal),
             ReportCountRow('No. Cash Sales', data.cashSalesCount),
+            ReportAmountRow('Expected Cash in Drawer', data.expectedCashInDrawer, bold: true),
           ],
         ),
         ReportSection(

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,6 +22,7 @@ import '../../features/ordering/view/ordering_screen.dart';
 import '../../features/ordering/view/payment_screen.dart';
 import '../../features/ordering/view/receipt_screen.dart';
 import '../../features/reports/view/reports_screen.dart';
+import '../../features/settings/view/app_update_screen.dart';
 import '../../features/settings/view/backup_screen.dart';
 import '../../features/settings/view/csv_export_key_screen.dart';
 import '../../features/settings/view/csv_import_screen.dart';
@@ -29,9 +30,11 @@ import '../../features/settings/view/settings_screen.dart';
 import '../../features/settings/view/store_info_screen.dart';
 import '../../features/transactions/view/transactions_screen.dart';
 import '../../features/users/view/users_screen.dart';
+import 'navigator_key.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
+    navigatorKey: appNavigatorKey,
     initialLocation: '/login',
     redirect: (context, state) {
       final authState = ref.read(authNotifierProvider);
@@ -227,6 +230,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'csv-export-key',
             builder: (context, state) => const CsvExportKeyScreen(),
+          ),
+          GoRoute(
+            path: 'updates',
+            builder: (context, state) => const AppUpdateScreen(),
           ),
         ],
       ),

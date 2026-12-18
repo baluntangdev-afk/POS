@@ -19,10 +19,12 @@ import '../../cashier_accounting/x_reading/state/x_reading_notifier.dart';
 import '../../cashier_accounting/z_reading/state/z_reading_notifier.dart';
 import '../../transactions/state/transactions_notifier.dart';
 import '../entities/line_item.dart';
+import '../entities/receipt.dart';
 import '../entities/sale.dart';
 import '../state/ordering_notifier.dart';
 import 'cash_payment_sheet.dart';
 import 'reference_payment_sheet.dart';
+import 'split_payment_sheet.dart';
 
 /// A payment method as configured in Settings, resolved to an internal id
 /// used by the rest of the app. Methods labelled 'Cash' map to the 'cash'
@@ -79,10 +81,11 @@ class PaymentScreen extends HookConsumerWidget {
 
     // Confirming in a method's sheet is the confirmation, so it pays straight
     // away. The bottom button stays for a retry after a failed attempt.
-    Future<void> processPayment() async {
+    /// Runs [pay] for the signed-in cashier, then shows the receipt.
+    Future<void> runPayment(
+      Future<Receipt> Function(int cashierId) pay,
+    ) async {
       if (isProcessing.value) return;
-      final current = selection.value;
-      if (current == null) return;
 
       final authState = ref.read(authNotifierProvider);
       if (authState is! AuthAuthenticated) {
@@ -92,19 +95,7 @@ class PaymentScreen extends HookConsumerWidget {
 
       isProcessing.value = true;
       try {
-        final amountPaid =
-            current.method == 'cash'
-                ? (current.cashReceived ?? cartState.total)
-                : cartState.total;
-
-        final receipt = await ref
-            .read(orderingProvider.notifier)
-            .confirmSale(
-              cashierId: authState.user.id,
-              method: current.method,
-              amountPaid: amountPaid,
-              reference: current.reference,
-            );
+        final receipt = await pay(authState.user.id);
 
         ref.invalidate(transactionsProvider);
         ref.invalidate(xReadingProvider);
@@ -137,6 +128,41 @@ class PaymentScreen extends HookConsumerWidget {
       } finally {
         isProcessing.value = false;
       }
+    }
+
+    Future<void> processPayment() async {
+      final current = selection.value;
+      if (current == null) return;
+
+      final amountPaid =
+          current.method == 'cash'
+              ? (current.cashReceived ?? cartState.total)
+              : cartState.total;
+
+      await runPayment(
+        (cashierId) => ref
+            .read(orderingProvider.notifier)
+            .confirmSale(
+              cashierId: cashierId,
+              method: current.method,
+              amountPaid: amountPaid,
+              reference: current.reference,
+            ),
+      );
+    }
+
+    Future<void> splitPayment(List<PaymentMethodsTableData> methods) async {
+      final payments = await showSplitPaymentSheet(
+        context,
+        total: cartState.total,
+        methods: methods,
+      );
+      if (payments == null || !context.mounted) return;
+      await runPayment(
+        (cashierId) => ref
+            .read(orderingProvider.notifier)
+            .confirmSplitSale(cashierId: cashierId, payments: payments),
+      );
     }
 
     Future<void> pickMethod(String method, String displayName) async {
@@ -214,6 +240,24 @@ class PaymentScreen extends HookConsumerWidget {
                 ),
             error: (error, _) => _PaymentMethodsError(error: error),
           ),
+          if (paymentMethods.hasValue &&
+              paymentMethods.requireValue.length > 1) ...[
+            const Gap(AppSpacing.sm),
+            OutlinedButton.icon(
+              onPressed:
+                  isProcessing.value
+                      ? null
+                      : () => splitPayment(paymentMethods.requireValue),
+              icon: const Icon(Icons.call_split_rounded),
+              label: const Text('Split payment'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                ),
+              ),
+            ),
+          ],
           const Gap(AppSpacing.xxl),
         ],
       ),

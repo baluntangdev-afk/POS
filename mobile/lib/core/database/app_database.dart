@@ -21,6 +21,7 @@ import 'tables/daily_reports_table.dart';
 import 'tables/z_readings_table.dart';
 import 'tables/payment_methods_table.dart';
 import 'tables/order_events_table.dart';
+import 'tables/cashier_cash_funds_table.dart';
 import 'tables/cartivo_products_table.dart';
 import 'tables/cartivo_product_variants_table.dart';
 import 'tables/cartivo_sync_state_table.dart';
@@ -55,6 +56,7 @@ part 'app_database.g.dart';
     ZReadingsTable,
     PaymentMethodsTable,
     OrderEventsTable,
+    CashierCashFundsTable,
     CartivoProductsTable,
     CartivoProductVariantsTable,
     CartivoSyncStateTable,
@@ -83,7 +85,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -347,6 +349,16 @@ class AppDatabase extends _$AppDatabase {
                 'WHERE p.id = sale_items.product_id), '
                 '(SELECT cp.category FROM cartivo_products cp WHERE cp.product_id = sale_items.product_id))',
               );
+            }
+          }
+          if (from < 20) {
+            // Cash fund (beginning balance) per cashier shift.
+            await m.createTable(cashierCashFundsTable);
+            if (!await _hasColumn('x_readings', 'starting_cash')) {
+              await m.addColumn(xReadingsTable, xReadingsTable.startingCash);
+            }
+            if (!await _hasColumn('daily_reports', 'starting_cash')) {
+              await m.addColumn(dailyReportsTable, dailyReportsTable.startingCash);
             }
           }
         },

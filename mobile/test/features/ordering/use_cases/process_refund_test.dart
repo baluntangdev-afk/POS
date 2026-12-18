@@ -42,7 +42,7 @@ void main() {
     final sale = Sale(
       type: 'dine_in',
       createdAt: DateTime(2026, 7, 30),
-      payment: const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 100),
+      payments: [const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 100)],
       items: [
         LineItem(
           id: 'a',

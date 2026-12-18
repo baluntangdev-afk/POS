@@ -210,6 +210,7 @@ class DailyReportReprintScreen extends HookConsumerWidget {
       cashSalesCount: row.cashSalesCount,
       salesByProduct: salesByProduct,
       cashLedger: cashLedger,
+      startingCash: row.startingCash,
     );
   }
 }

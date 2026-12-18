@@ -10,7 +10,7 @@ class Receipt {
   final String docNumber;
   final DateTime docDate;
   final String type;
-  final SalePayment payment;
+  final List<SalePayment> payments;
   final List<ReceiptItem> items;
   final List<Refund> refunds;
   final bool isVoided;
@@ -25,7 +25,7 @@ class Receipt {
     required this.docNumber,
     required this.docDate,
     required this.type,
-    required this.payment,
+    required this.payments,
     required this.items,
     this.refunds = const [],
     this.isVoided = false,
@@ -36,6 +36,11 @@ class Receipt {
   // A main item's stored unit price already includes its modifiers, so add-on
   // rows are informational only — totals are summed over main items.
   Iterable<ReceiptItem> get _mainItems => items.where((i) => i.isMain);
+
+  /// The first (or only) tender.
+  SalePayment get payment => payments.first;
+
+  bool get isSplitPayment => payments.length > 1;
 
   double get grossAmount => _mainItems.fold(0.0, (s, i) => s + i.grossAmount);
   double get discountAmount => _mainItems.fold(0.0, (s, i) => s + i.discountAmount);

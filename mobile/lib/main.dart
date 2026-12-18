@@ -22,6 +22,7 @@ import 'core/services/transaction_sync/transaction_sync_progress_provider.dart';
 import 'core/services/transaction_sync/transaction_sync_service.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/app_update_listener.dart';
 import 'core/workers/backup_worker.dart';
 import 'core/workers/transaction_sync_worker.dart';
 import 'data/backend_api/errors/api_exception.dart';
@@ -344,6 +345,8 @@ class _App extends ConsumerWidget {
       routerConfig: router,
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: scaffoldMessengerKey,
+      builder: (context, child) =>
+          AppUpdateListener(child: child ?? const SizedBox.shrink()),
     );
   }
 }

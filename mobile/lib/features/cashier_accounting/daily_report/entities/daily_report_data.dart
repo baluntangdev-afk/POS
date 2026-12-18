@@ -32,6 +32,12 @@ class DailyReportData {
   final List<TopProductData> salesByProduct;
   final List<CashLedgerEntry> cashLedger;
 
+  /// Cash fund (beginning balance) the cashier declared for this shift.
+  final double startingCash;
+
+  /// Cash that should be in the drawer: starting cash plus cash sales.
+  double get expectedCashInDrawer => startingCash + cashSalesTotal;
+
   const DailyReportData({
     required this.id,
     required this.cashierName,
@@ -49,6 +55,7 @@ class DailyReportData {
     required this.cashSalesCount,
     required this.salesByProduct,
     required this.cashLedger,
+    this.startingCash = 0,
   });
 
   /// Cash ledger entries summarized per local calendar date, oldest date first.

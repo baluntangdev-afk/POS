@@ -53,7 +53,9 @@ Receipt _receipt({
     docNumber: 'SI-0001',
     docDate: DateTime(2026, 8, 1, 14, 30),
     type: 'dine_in',
-    payment: payment ?? const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 200),
+    payments: [
+      payment ?? const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 200),
+    ],
     items: items ?? [_item()],
     refunds: refunds,
     isVoided: isVoided,

@@ -8,6 +8,9 @@ mixin _$CashierAccountingDaoMixin on DatabaseAccessor<AppDatabase> {
   $DailyReportsTableTable get dailyReportsTable =>
       attachedDatabase.dailyReportsTable;
   $ZReadingsTableTable get zReadingsTable => attachedDatabase.zReadingsTable;
+  $UsersTableTable get usersTable => attachedDatabase.usersTable;
+  $CashierCashFundsTableTable get cashierCashFundsTable =>
+      attachedDatabase.cashierCashFundsTable;
   CashierAccountingDaoManager get managers => CashierAccountingDaoManager(this);
 }
 
@@ -28,5 +31,12 @@ class CashierAccountingDaoManager {
       $$ZReadingsTableTableTableManager(
         _db.attachedDatabase,
         _db.zReadingsTable,
+      );
+  $$UsersTableTableTableManager get usersTable =>
+      $$UsersTableTableTableManager(_db.attachedDatabase, _db.usersTable);
+  $$CashierCashFundsTableTableTableManager get cashierCashFundsTable =>
+      $$CashierCashFundsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.cashierCashFundsTable,
       );
 }

@@ -72,8 +72,12 @@ abstract final class XReadingPrintDocument {
         currency: currency);
 
     _sectionHeader(instructions, 'CASH COLLECTED');
+    _amountRow(instructions, 'Starting Cash (Cash Fund)', data.startingCash,
+        currency: currency);
     _amountRow(
         instructions, 'Cash Collected', data.cashCollected, currency: currency);
+    _amountRow(instructions, 'Expected Cash in Drawer',
+        data.expectedCashInDrawer, currency: currency);
 
     _sectionHeader(instructions, 'OTHER SUMMARY');
     _amountRow(
@@ -128,9 +132,13 @@ abstract final class DailyReportPrintDocument {
     _countRow(instructions, 'Total Qty Sold', data.totalQtySold);
 
     _sectionHeader(instructions, 'CASH SALES');
+    _amountRow(instructions, 'Starting Cash (Cash Fund)', data.startingCash,
+        currency: currency);
     _amountRow(instructions, 'Cash Sales Total', data.cashSalesTotal,
         currency: currency);
     _countRow(instructions, 'Cash Sales Count', data.cashSalesCount);
+    _amountRow(instructions, 'Expected Cash in Drawer',
+        data.expectedCashInDrawer, currency: currency);
 
     if (data.salesByProduct.isNotEmpty) {
       _sectionHeader(instructions, 'SALES BY PRODUCT');

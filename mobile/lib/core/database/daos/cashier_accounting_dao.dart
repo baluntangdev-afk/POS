@@ -3,14 +3,48 @@ import '../app_database.dart';
 import '../tables/x_readings_table.dart';
 import '../tables/daily_reports_table.dart';
 import '../tables/z_readings_table.dart';
+import '../tables/cashier_cash_funds_table.dart';
 
 part 'cashier_accounting_dao.g.dart';
 
-@DriftAccessor(tables: [XReadingsTable, DailyReportsTable, ZReadingsTable])
+@DriftAccessor(tables: [XReadingsTable, DailyReportsTable, ZReadingsTable, CashierCashFundsTable])
 class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierAccountingDaoMixin {
   CashierAccountingDao(super.db);
 
   static final _epoch = DateTime.utc(1970);
+
+  // ── Cash fund (beginning balance) ──────────────────────────────────────────
+
+  /// The cashier's cash fund that has not been closed by a Daily Report yet.
+  Future<CashierCashFundsTableData?> getOpenCashFund(int cashierId) =>
+      (select(cashierCashFundsTable)
+            ..where((t) => t.cashierId.equals(cashierId) & t.closedAt.isNull())
+            ..orderBy([(t) => OrderingTerm.desc(t.openedAt)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Opens a cash fund. Throws [StateError] if the cashier already has one open.
+  Future<int> openCashFund({
+    required int cashierId,
+    required double amount,
+    DateTime? openedAt,
+  }) {
+    return transaction(() async {
+      if (await getOpenCashFund(cashierId) != null) {
+        throw StateError('A cash fund is already open for this cashier.');
+      }
+      return into(cashierCashFundsTable).insert(CashierCashFundsTableCompanion.insert(
+        cashierId: cashierId,
+        amount: amount,
+        openedAt: openedAt ?? DateTime.now(),
+      ));
+    });
+  }
+
+  Future<void> _closeOpenCashFund(int cashierId, DateTime closedAt) =>
+      (update(cashierCashFundsTable)
+            ..where((t) => t.cashierId.equals(cashierId) & t.closedAt.isNull()))
+          .write(CashierCashFundsTableCompanion(closedAt: Value(closedAt)));
 
   Future<DateTime> getXReadingPeriodStart(int cashierId) async {
     final last = await (select(xReadingsTable)
@@ -43,6 +77,7 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     required double cashCollected,
     required String paymentLedgersJson,
     required DateTime generatedAt,
+    double startingCash = 0,
   }) =>
       into(xReadingsTable).insert(XReadingsTableCompanion.insert(
         cashierId: cashierId,
@@ -66,6 +101,7 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
         lowestSale: Value(lowestSale),
         cashCollected: Value(cashCollected),
         paymentLedgersJson: Value(paymentLedgersJson),
+        startingCash: Value(startingCash),
       ));
 
   Future<List<XReadingsTableData>> getXReadingHistory({
@@ -108,8 +144,12 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     required String salesByProductJson,
     required String cashLedgerJson,
     required DateTime generatedAt,
-  }) =>
-      into(dailyReportsTable).insert(DailyReportsTableCompanion.insert(
+    double startingCash = 0,
+  }) {
+    // Closing the Daily Report ends the cashier's shift fund, so the next
+    // shift starts with a fresh cash fund prompt.
+    return transaction(() async {
+      final id = await into(dailyReportsTable).insert(DailyReportsTableCompanion.insert(
         cashierId: cashierId,
         cashierName: cashierName,
         periodStart: periodStart,
@@ -126,7 +166,12 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
         cashSalesCount: cashSalesCount,
         salesByProductJson: salesByProductJson,
         cashLedgerJson: cashLedgerJson,
+        startingCash: Value(startingCash),
       ));
+      await _closeOpenCashFund(cashierId, generatedAt);
+      return id;
+    });
+  }
 
   Future<List<DailyReportsTableData>> getDailyReportHistory({
     required int limit,

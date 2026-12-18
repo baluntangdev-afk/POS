@@ -6,6 +6,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/providers/database_provider.dart';
 import '../../../../core/services/clock/app_clock.dart';
 import '../../../auth/state/auth_providers.dart';
+import '../../../cash_fund/state/cash_fund_notifier.dart';
 import '../../../auth/state/auth_state.dart';
 import '../../../reports/entities/report_data.dart';
 import '../entities/daily_report_data.dart';
@@ -60,6 +61,7 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
         .getCashLedgerEntriesForCashier(queryStart, periodEnd, cashierId, storeId: storeId);
     final vatBreakdown = await db.salesDao
         .getVatBreakdownForCashier(queryStart, periodEnd, cashierId, storeId: storeId);
+    final cashFund = await db.cashierAccountingDao.getOpenCashFund(cashierId);
 
     final vatableSales = vatBreakdown.vatableSales;
     final vatAmount = vatBreakdown.vatAmount;
@@ -95,6 +97,7 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
       cashSalesCount: cashSales.count,
       salesByProduct: salesByProduct,
       cashLedger: cashLedger,
+      startingCash: cashFund?.amount ?? 0,
     );
   }
 
@@ -147,9 +150,12 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
       salesByProductJson: salesByProductJson,
       cashLedgerJson: cashLedgerJson,
       generatedAt: ref.read(appClockProvider).now(),
+      startingCash: data.startingCash,
     );
 
     ref.invalidate(dailyReportHistoryProvider);
+    // The shift's cash fund ended with this report; ordering will ask for a new one.
+    ref.invalidate(cashFundProvider);
 
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(_load);

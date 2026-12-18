@@ -25,9 +25,13 @@ import '../../auth/state/auth_state.dart';
 import '../../live_orders/state/cartivo_products_sync_provider.dart';
 import '../../live_orders/view/cartivo_sync_banner.dart';
 import '../../settings/state/store_info_notifier.dart';
+import '../../cash_fund/state/cash_fund_notifier.dart';
+import '../../cash_fund/view/cash_fund_dialog.dart';
 import '../entities/line_item.dart';
 import '../entities/sale.dart';
+import '../state/held_tickets_notifier.dart';
 import '../state/ordering_notifier.dart';
+import 'held_tickets_dialogs.dart';
 import 'modifier_dialog.dart';
 
 class OrderingScreen extends HookConsumerWidget {
@@ -42,6 +46,21 @@ class OrderingScreen extends HookConsumerWidget {
         if (await ref.read(isOnlineProvider.future)) await sync.retry();
       });
       return null;
+    }, const []);
+
+    // A cashier declares their starting cash (cash fund) before the first
+    // order of the shift. It stays open until their Daily Report is closed.
+    useEffect(() {
+      var cancelled = false;
+      Future<void> ensureCashFund() async {
+        final fund = await ref.read(cashFundProvider.future);
+        if (cancelled || fund != null || !context.mounted) return;
+        final saved = await showCashFundDialog(context);
+        if (saved != true && context.mounted) context.go('/dashboard');
+      }
+
+      Future.microtask(ensureCashFund);
+      return () => cancelled = true;
     }, const []);
 
     return PopScope(
@@ -61,7 +80,10 @@ class OrderingScreen extends HookConsumerWidget {
             },
             icon: Icon(Icons.arrow_back),
           ),
-          actions: [_StoreHeader()],
+          actions: [
+            const _SavedTicketsButton(),
+            _StoreHeader(),
+          ],
         ),
         body: LayoutBuilder(
           builder: (context, constraints) {
@@ -71,6 +93,25 @@ class OrderingScreen extends HookConsumerWidget {
             return const _PhoneLayout();
           },
         ),
+      ),
+    );
+  }
+}
+
+/// App bar button that opens the parked tickets, badged with how many there are.
+class _SavedTicketsButton extends ConsumerWidget {
+  const _SavedTicketsButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(heldTicketsProvider.select((s) => s.value?.length ?? 0));
+    return IconButton(
+      tooltip: 'Saved tickets',
+      onPressed: () => showHeldTicketsSheet(context),
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text('$count'),
+        child: const Icon(Icons.bookmarks_outlined),
       ),
     );
   }
@@ -1235,7 +1276,15 @@ class _CartPanel extends HookConsumerWidget {
                         ),
                       ),
                     if (items.isNotEmpty) ...[
-                      const Gap(AppSpacing.sm),
+                      const Gap(AppSpacing.xs),
+                      TextButton(
+                        onPressed: () => saveCurrentTicket(context, ref),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, AppSpacing.touchMin),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: const Text('Save'),
+                      ),
                       TextButton(
                         onPressed: confirmClear,
                         style: TextButton.styleFrom(

@@ -452,7 +452,7 @@ class _ReceiptPreview extends ConsumerWidget {
                   ),
                 ],
                 const Gap(16),
-                _PaymentView(payment: receipt.payment),
+                _PaymentView(payments: receipt.payments),
                 const Gap(32),
                 Text('Thank You!', style: AppTextStyles.headingMd),
                 const Gap(40),
@@ -835,70 +835,44 @@ class _RefundsView extends StatelessWidget {
 }
 
 class _PaymentView extends StatelessWidget {
-  const _PaymentView({required this.payment});
+  const _PaymentView({required this.payments});
 
-  final SalePayment payment;
+  final List<SalePayment> payments;
 
   @override
   Widget build(BuildContext context) {
-    if (payment.method == 'cash') {
-      return Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Cash', style: AppTextStyles.bodySm),
-              Text(
-                payment.cashReceived.toStringAsFixed(2),
-                style: AppTextStyles.bodySm,
-              ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Change', style: AppTextStyles.bodySm),
-              Text(
-                payment.change.toStringAsFixed(2),
-                style: AppTextStyles.bodySm,
-              ),
-            ],
-          ),
-        ],
-      );
-    }
-
+    final lines = receiptPaymentLines(payments);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(_methodLabel(payment.method), style: AppTextStyles.bodySm),
-            Text(
-              payment.amountPaid.toStringAsFixed(2),
-              style: AppTextStyles.bodySm,
+        for (final line in lines) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_label(line), style: AppTextStyles.bodySm),
+              Text(line.amount.toStringAsFixed(2), style: AppTextStyles.bodySm),
+            ],
+          ),
+          if (line.reference != null && line.reference!.isNotEmpty) ...[
+            const Gap(4),
+            Center(
+              child: Text('Ref: ${line.reference}', style: AppTextStyles.bodySm),
             ),
           ],
-        ),
-        if (payment.reference != null && payment.reference!.isNotEmpty) ...[
-          const Gap(4),
-          Center(
-            child: Text(
-              'Ref: ${payment.reference}',
-              style: AppTextStyles.bodySm,
-            ),
-          ),
         ],
       ],
     );
   }
 
-  String _methodLabel(String method) => switch (method) {
-    'card' => 'Card',
-    'ewallet' => 'E-Wallet',
-    _ => method,
-  };
+  String _label(PaymentLine line) {
+    if (line.isChange) return 'Change';
+    return switch (line.method) {
+      'cash' => 'Cash',
+      'card' => 'Card',
+      'ewallet' => 'E-Wallet',
+      final other => other ?? '',
+    };
+  }
 }
 
 class _ReceiptDivider extends StatelessWidget {

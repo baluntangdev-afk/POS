@@ -13,7 +13,7 @@ Receipt _receipt({List<ReceiptItem>? items, List<Refund>? refunds}) => Receipt(
       docNumber: 'SO-000001',
       docDate: DateTime(2026, 7, 30),
       type: 'dine_in',
-      payment: const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 100),
+      payments: [const SalePayment(method: 'cash', amountPaid: 100, cashReceived: 100)],
       items: items ??
           const [
             ReceiptItem(

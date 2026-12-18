@@ -26,4 +26,5 @@ class XReadingsTable extends Table {
   RealColumn get lowestSale => real().withDefault(const Constant(0.0))();
   RealColumn get cashCollected => real().withDefault(const Constant(0.0))();
   TextColumn get paymentLedgersJson => text().withDefault(const Constant('[]'))();
+  RealColumn get startingCash => real().withDefault(const Constant(0.0))();
 }

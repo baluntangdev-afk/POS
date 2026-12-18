@@ -62,6 +62,8 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
     final vatBreakdown = await db.salesDao
         .getVatBreakdownForCashier(queryStart, periodEnd, cashierId, storeId: storeId);
     final cashFund = await db.cashierAccountingDao.getOpenCashFund(cashierId);
+    final shiftCash = await db.salesDao.getShiftCashForCashier(
+        cashFund?.openedAt ?? queryStart, periodEnd, cashierId, storeId: storeId);
 
     final vatableSales = vatBreakdown.vatableSales;
     final vatAmount = vatBreakdown.vatAmount;
@@ -98,6 +100,9 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
       salesByProduct: salesByProduct,
       cashLedger: cashLedger,
       startingCash: cashFund?.amount ?? 0,
+      shiftCashSales: shiftCash.cashSales,
+      cashRefunds: shiftCash.cashRefunds,
+      hasOpenCashFund: cashFund != null,
     );
   }
 
@@ -114,13 +119,18 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
     if (data.id != null) {
       throw StateError('Cannot close an already-closed Daily Report');
     }
-    final periodStart = data.periodStart;
+    final db = ref.read(databaseProvider);
+    final cashierId = _currentUserId;
+
+    // A shift with a cash fund but no sales can still be closed, so the fund
+    // doesn't stay open into the next shift.
+    var periodStart = data.periodStart;
+    if (periodStart == null && data.hasOpenCashFund) {
+      periodStart = (await db.cashierAccountingDao.getOpenCashFund(cashierId))?.openedAt;
+    }
     if (periodStart == null) {
       throw StateError('Cannot close Daily Report with no transactions');
     }
-
-    final db = ref.read(databaseProvider);
-    final cashierId = _currentUserId;
 
     final salesByProductJson = jsonEncode(data.salesByProduct
         .map((p) => {'name': p.name, 'quantity': p.quantity, 'total': p.total})
@@ -151,6 +161,8 @@ class DailyReportNotifier extends AsyncNotifier<DailyReportData> {
       cashLedgerJson: cashLedgerJson,
       generatedAt: ref.read(appClockProvider).now(),
       startingCash: data.startingCash,
+      shiftCashSales: data.shiftCashSales,
+      cashRefunds: data.cashRefunds,
     );
 
     ref.invalidate(dailyReportHistoryProvider);

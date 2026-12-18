@@ -78,6 +78,8 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     required String paymentLedgersJson,
     required DateTime generatedAt,
     double startingCash = 0,
+    double shiftCashSales = 0,
+    double cashRefunds = 0,
   }) =>
       into(xReadingsTable).insert(XReadingsTableCompanion.insert(
         cashierId: cashierId,
@@ -102,6 +104,8 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
         cashCollected: Value(cashCollected),
         paymentLedgersJson: Value(paymentLedgersJson),
         startingCash: Value(startingCash),
+        shiftCashSales: Value(shiftCashSales),
+        cashRefunds: Value(cashRefunds),
       ));
 
   Future<List<XReadingsTableData>> getXReadingHistory({
@@ -145,6 +149,8 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     required String cashLedgerJson,
     required DateTime generatedAt,
     double startingCash = 0,
+    double shiftCashSales = 0,
+    double cashRefunds = 0,
   }) {
     // Closing the Daily Report ends the cashier's shift fund, so the next
     // shift starts with a fresh cash fund prompt.
@@ -167,6 +173,8 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
         salesByProductJson: salesByProductJson,
         cashLedgerJson: cashLedgerJson,
         startingCash: Value(startingCash),
+        shiftCashSales: Value(shiftCashSales),
+        cashRefunds: Value(cashRefunds),
       ));
       await _closeOpenCashFund(cashierId, generatedAt);
       return id;

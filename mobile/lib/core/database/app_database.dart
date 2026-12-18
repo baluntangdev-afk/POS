@@ -85,7 +85,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -359,6 +359,21 @@ class AppDatabase extends _$AppDatabase {
             }
             if (!await _hasColumn('daily_reports', 'starting_cash')) {
               await m.addColumn(dailyReportsTable, dailyReportsTable.startingCash);
+            }
+          }
+          if (from < 21) {
+            // Drawer cash for the whole shift (since the cash fund opened).
+            if (!await _hasColumn('x_readings', 'shift_cash_sales')) {
+              await m.addColumn(xReadingsTable, xReadingsTable.shiftCashSales);
+            }
+            if (!await _hasColumn('x_readings', 'cash_refunds')) {
+              await m.addColumn(xReadingsTable, xReadingsTable.cashRefunds);
+            }
+            if (!await _hasColumn('daily_reports', 'shift_cash_sales')) {
+              await m.addColumn(dailyReportsTable, dailyReportsTable.shiftCashSales);
+            }
+            if (!await _hasColumn('daily_reports', 'cash_refunds')) {
+              await m.addColumn(dailyReportsTable, dailyReportsTable.cashRefunds);
             }
           }
         },

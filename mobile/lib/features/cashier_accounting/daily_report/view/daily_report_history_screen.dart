@@ -211,6 +211,11 @@ class DailyReportReprintScreen extends HookConsumerWidget {
       salesByProduct: salesByProduct,
       cashLedger: cashLedger,
       startingCash: row.startingCash,
+      // Rows closed before shift drawer totals existed only had this period's cash.
+      shiftCashSales: row.shiftCashSales == 0 && row.cashRefunds == 0
+          ? row.cashSalesTotal
+          : row.shiftCashSales,
+      cashRefunds: row.cashRefunds,
     );
   }
 }

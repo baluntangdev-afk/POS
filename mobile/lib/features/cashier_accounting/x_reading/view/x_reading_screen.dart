@@ -221,8 +221,15 @@ class XReadingReportBody extends StatelessWidget {
         ReportSection(
           title: 'CASH COLLECTED',
           rows: [
-            ReportAmountRow('Opening Cash in Drawer', data.startingCash),
-            ReportAmountRow('Cash Collected', data.cashCollected),
+            ReportAmountRow('Cash Collected (this reading)', data.cashCollected, bold: true),
+          ],
+        ),
+        ReportSection(
+          title: 'CASH IN DRAWER (THIS SHIFT)',
+          rows: [
+            ReportAmountRow('Starting Cash (Cash Fund)', data.startingCash),
+            ReportAmountRow('Cash Sales', data.shiftCashSales),
+            ReportAmountRow('Less: Cash Refunds', data.cashRefunds),
             ReportAmountRow('Expected Cash in Drawer', data.expectedCashInDrawer, bold: true),
           ],
         ),

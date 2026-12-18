@@ -3,8 +3,6 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:mobile/features/ordering/view/receipt_screen.dart';
-
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -21,6 +19,7 @@ import '../../transactions/state/transactions_notifier.dart';
 import '../entities/line_item.dart';
 import '../entities/receipt.dart';
 import '../entities/sale.dart';
+import '../entities/sale_payment.dart';
 import '../state/ordering_notifier.dart';
 import 'cash_payment_sheet.dart';
 import 'reference_payment_sheet.dart';
@@ -36,8 +35,6 @@ IconData _iconForLabel(String label) => switch (label) {
   'GCash' => Icons.account_balance_wallet_rounded,
   _ => Icons.credit_card_rounded,
 };
-
-String _methodIdForLabel(String label) => label == 'Cash' ? 'cash' : label;
 
 /// A payment method the cashier can select, plus whatever detail was
 /// captured for it (cash tendered, or a reference number).
@@ -479,7 +476,7 @@ class _PaymentMethodList extends StatelessWidget {
               SizedBox(
                 width: cardWidth,
                 child: _PaymentMethodCard(
-                  method: _methodIdForLabel(m.label),
+                  method: paymentMethodIdForLabel(m.label),
                   label: m.label,
                   icon: _iconForLabel(m.label),
                   selection: selection,

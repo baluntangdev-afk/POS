@@ -26,8 +26,15 @@ class XReadingData {
   /// Cash fund (beginning balance) the cashier declared for this shift.
   final double startingCash;
 
-  /// Cash that should be in the drawer: starting cash plus cash collected.
-  double get expectedCashInDrawer => startingCash + cashCollected;
+  /// Cash tenders taken during the whole shift (since the cash fund opened),
+  /// across every reading of the shift.
+  final double shiftCashSales;
+
+  /// Cash given back as refunds during the shift.
+  final double cashRefunds;
+
+  /// Cash that should be in the drawer right now.
+  double get expectedCashInDrawer => startingCash + shiftCashSales - cashRefunds;
 
   const XReadingData({
     required this.id,
@@ -52,5 +59,7 @@ class XReadingData {
     required this.lowestSale,
     required this.cashCollected,
     this.startingCash = 0,
+    this.shiftCashSales = 0,
+    this.cashRefunds = 0,
   });
 }

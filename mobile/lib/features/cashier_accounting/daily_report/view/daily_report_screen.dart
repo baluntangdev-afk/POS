@@ -21,7 +21,8 @@ class DailyReportScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dataAsync = ref.watch(dailyReportProvider);
     final isClosing = useState(false);
-    final canClose = (dataAsync.value?.transactionCount ?? 0) > 0;
+    final canClose = (dataAsync.value?.transactionCount ?? 0) > 0 ||
+        (dataAsync.value?.hasOpenCashFund ?? false);
 
     Future<void> handleClose() async {
       final data = dataAsync.value;
@@ -182,9 +183,16 @@ class DailyReportBody extends StatelessWidget {
         ReportSection(
           title: 'CASH SALES',
           rows: [
-            ReportAmountRow('Starting Cash (Cash Fund)', data.startingCash),
             ReportAmountRow('Total Cash Sales', data.cashSalesTotal),
             ReportCountRow('No. Cash Sales', data.cashSalesCount),
+          ],
+        ),
+        ReportSection(
+          title: 'CASH IN DRAWER (THIS SHIFT)',
+          rows: [
+            ReportAmountRow('Starting Cash (Cash Fund)', data.startingCash),
+            ReportAmountRow('Cash Sales', data.shiftCashSales),
+            ReportAmountRow('Less: Cash Refunds', data.cashRefunds),
             ReportAmountRow('Expected Cash in Drawer', data.expectedCashInDrawer, bold: true),
           ],
         ),

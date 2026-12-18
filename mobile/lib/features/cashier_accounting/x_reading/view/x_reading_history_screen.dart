@@ -208,6 +208,11 @@ class XReadingReprintScreen extends HookConsumerWidget {
       lowestSale: row.lowestSale,
       cashCollected: row.cashCollected,
       startingCash: row.startingCash,
+      // Rows closed before shift drawer totals existed only had this period's cash.
+      shiftCashSales: row.shiftCashSales == 0 && row.cashRefunds == 0
+          ? row.cashCollected
+          : row.shiftCashSales,
+      cashRefunds: row.cashRefunds,
     );
   }
 }

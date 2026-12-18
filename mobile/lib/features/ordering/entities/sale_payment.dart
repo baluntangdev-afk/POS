@@ -16,6 +16,11 @@ class SalePayment {
   double get change => (cashReceived - amountPaid).clamp(0.0, double.infinity);
 }
 
+/// Payment id stored for a configured method label; "Cash" in any casing is
+/// the drawer's cash method, everything else keeps its label.
+String paymentMethodIdForLabel(String label) =>
+    label.trim().toLowerCase() == 'cash' ? 'cash' : label;
+
 /// One row under the totals of a receipt.
 class PaymentLine {
   const PaymentLine.tender({
@@ -40,7 +45,8 @@ class PaymentLine {
 ///
 /// A single cash tender keeps the classic "Cash / Change" rows. A single
 /// non-cash tender shows its amount and reference. A split payment lists every
-/// tender with the amount it covered, followed by the total change given.
+/// tender (cash at the amount handed over, others at the amount they covered),
+/// followed by the total change given.
 List<PaymentLine> receiptPaymentLines(List<SalePayment> payments) {
   if (payments.isEmpty) return const [];
   if (payments.length == 1) {
@@ -57,7 +63,11 @@ List<PaymentLine> receiptPaymentLines(List<SalePayment> payments) {
   }
   final lines = <PaymentLine>[
     for (final p in payments)
-      PaymentLine.tender(method: p.method, amount: p.amountPaid, reference: p.reference),
+      PaymentLine.tender(
+        method: p.method,
+        amount: p.isCash ? p.cashReceived : p.amountPaid,
+        reference: p.reference,
+      ),
   ];
   final totalChange = payments.fold(0.0, (sum, p) => sum + p.change);
   if (totalChange > 0) lines.add(PaymentLine.change(totalChange));

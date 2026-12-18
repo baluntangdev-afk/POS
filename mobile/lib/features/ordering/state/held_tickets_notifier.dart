@@ -48,7 +48,7 @@ class HeldTicketsNotifier extends AsyncNotifier<List<HeldTicket>> {
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: name,
     );
-    final next = [ticket, ...(state.value ?? const <HeldTicket>[])];
+    final next = [ticket, ...await future];
     await ref.read(heldTicketStoreProvider).write(next);
     state = AsyncData(next);
     return ticket;
@@ -56,7 +56,7 @@ class HeldTicketsNotifier extends AsyncNotifier<List<HeldTicket>> {
 
   Future<void> remove(String id) async {
     final next = [
-      for (final t in state.value ?? const <HeldTicket>[])
+      for (final t in await future)
         if (t.id != id) t,
     ];
     await ref.read(heldTicketStoreProvider).write(next);

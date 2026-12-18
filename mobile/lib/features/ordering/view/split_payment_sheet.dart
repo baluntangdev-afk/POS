@@ -44,7 +44,7 @@ class _SplitPaymentSheet extends HookWidget {
     final settled = remaining <= 0.004;
 
     Future<void> addPayment(String label) async {
-      final isCash = label == 'Cash';
+      final isCash = paymentMethodIdForLabel(label) == 'cash';
       // One dialog collects everything for this tender (amount, plus cash
       // received or the reference), so nothing is asked twice.
       final tender = await showDialog<SalePayment>(

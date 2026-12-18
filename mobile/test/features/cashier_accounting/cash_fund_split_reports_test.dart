@@ -135,8 +135,8 @@ void main() {
     expect(xHistory.single.totalSales, 1200);
     expect(await db.cashierAccountingDao.getOpenCashFund(cashierId), isNotNull);
 
-    // A later X in the same shift: the 600 cash already taken is still in the
-    // drawer, so it carries into the opening cash. New cash sale of 150.
+    // A later X in the same shift: its own totals cover only the new sale, but
+    // the drawer still holds the 600 taken earlier. New cash sale of 150.
     await Future<void>.delayed(const Duration(milliseconds: 20));
     final laterId = await db.salesDao.insertSale(SalesTableCompanion.insert(
       total: 150,
@@ -157,21 +157,35 @@ void main() {
     final x2 = await container.read(xReadingProvider.future);
     expect(x2.totalSales, 150);
     expect(x2.cashCollected, 150);
-    expect(x2.startingCash, 1600); // 1000 fund + 600 earlier cash
+    expect(x2.startingCash, 1000);
+    expect(x2.shiftCashSales, 750); // whole shift: 600 earlier + 150
     expect(x2.expectedCashInDrawer, 1750);
 
-    // Closing the Daily Report (whole shift: fund 1000 + 750 cash = 1750).
+    // 100 cash handed back on sale A leaves the drawer.
+    await db.salesDao.insertRefund(RefundsTableCompanion.insert(
+      saleId: 1,
+      reason: 'wrong item',
+      total: 100,
+      createdAt: DateTime.now(),
+    ));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    // Daily Report covers the whole shift: fund 1000 + 750 cash - 100 refund.
     container.invalidate(dailyReportProvider);
     final d2 = await container.read(dailyReportProvider.future);
     expect(d2.grossSales, 1350);
     expect(d2.cashSalesTotal, 750);
-    expect(d2.expectedCashInDrawer, 1750);
+    expect(d2.shiftCashSales, 750);
+    expect(d2.cashRefunds, 100);
+    expect(d2.expectedCashInDrawer, 1650);
 
     // Closing the Daily Report stores the fund and ends it.
     await container.read(dailyReportProvider.notifier).close();
     final dHistory = await db.cashierAccountingDao.getDailyReportHistory(limit: 5, offset: 0);
     expect(dHistory.single.startingCash, 1000);
     expect(dHistory.single.cashSalesTotal, 750);
+    expect(dHistory.single.shiftCashSales, 750);
+    expect(dHistory.single.cashRefunds, 100);
     expect(await db.cashierAccountingDao.getOpenCashFund(cashierId), isNull);
 
     // Next shift declares a new fund.
@@ -179,5 +193,38 @@ void main() {
     expect(await container.read(cashFundProvider.future), isNull);
     await container.read(cashFundProvider.notifier).open(250);
     expect((await container.read(cashFundProvider.future))!.amount, 250);
+  });
+
+  test('a shift with a cash fund but no sales can still be closed', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final cashierId = await db.into(db.usersTable).insert(
+          UsersTableCompanion.insert(name: 'Ben', role: 'cashier', pinHash: 'x'),
+        );
+    final container = ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      appClockProvider.overrideWithValue(appClock),
+      authNotifierProvider
+          .overrideWith(() => _FakeAuthNotifier(UserEntity(id: cashierId, name: 'Ben', role: 'cashier'))),
+    ]);
+    addTearDown(() {
+      container.dispose();
+      db.close();
+    });
+
+    await db.cashierAccountingDao.openCashFund(
+      cashierId: cashierId,
+      amount: 500,
+      openedAt: DateTime.now().subtract(const Duration(minutes: 1)),
+    );
+
+    final d = await container.read(dailyReportProvider.future);
+    expect(d.transactionCount, 0);
+    expect(d.hasOpenCashFund, isTrue);
+    expect(d.expectedCashInDrawer, 500);
+
+    await container.read(dailyReportProvider.notifier).close();
+    final history = await db.cashierAccountingDao.getDailyReportHistory(limit: 5, offset: 0);
+    expect(history.single.startingCash, 500);
+    expect(await db.cashierAccountingDao.getOpenCashFund(cashierId), isNull);
   });
 }

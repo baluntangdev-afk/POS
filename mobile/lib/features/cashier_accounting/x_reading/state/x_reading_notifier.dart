@@ -67,14 +67,8 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
     final paymentLedgers = await db.salesDao
         .getPaymentLedgerForCashier(queryStart, periodEnd, cashierId, storeId: storeId);
     final cashFund = await db.cashierAccountingDao.getOpenCashFund(cashierId);
-    // An X-Reading only covers the sales since the previous X, but the drawer
-    // still holds the fund plus the cash taken in earlier X periods of this
-    // shift. Opening cash carries both so Expected Cash in Drawer stays right.
-    var openingCash = cashFund?.amount ?? 0;
-    if (cashFund != null && queryStart.isAfter(cashFund.openedAt)) {
-      openingCash += await db.salesDao.getCashSalesBeforeForCashier(
-          cashFund.openedAt, queryStart, cashierId, storeId: storeId);
-    }
+    final shiftCash = await db.salesDao.getShiftCashForCashier(
+        cashFund?.openedAt ?? queryStart, periodEnd, cashierId, storeId: storeId);
 
     final totalPaid = paymentRows.fold(0.0, (s, r) => s + (r['total'] as double? ?? 0));
     final paymentBreakdown = paymentRows.map((r) {
@@ -114,7 +108,9 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
       highestSale: saleStats.highest,
       lowestSale: saleStats.lowest,
       cashCollected: cashSales.total,
-      startingCash: openingCash,
+      startingCash: cashFund?.amount ?? 0,
+      shiftCashSales: shiftCash.cashSales,
+      cashRefunds: shiftCash.cashRefunds,
     );
   }
 
@@ -172,6 +168,8 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
       paymentLedgersJson: paymentLedgersJson,
       generatedAt: ref.read(appClockProvider).now(),
       startingCash: data.startingCash,
+      shiftCashSales: data.shiftCashSales,
+      cashRefunds: data.cashRefunds,
     );
 
     ref.invalidate(xReadingHistoryProvider);

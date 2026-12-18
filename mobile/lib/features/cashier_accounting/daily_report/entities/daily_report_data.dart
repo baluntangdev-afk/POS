@@ -35,8 +35,19 @@ class DailyReportData {
   /// Cash fund (beginning balance) the cashier declared for this shift.
   final double startingCash;
 
-  /// Cash that should be in the drawer: starting cash plus cash sales.
-  double get expectedCashInDrawer => startingCash + cashSalesTotal;
+  /// Cash tenders taken during the whole shift (since the cash fund opened),
+  /// across every reading of the shift.
+  final double shiftCashSales;
+
+  /// Cash given back as refunds during the shift.
+  final double cashRefunds;
+
+  /// Cash that should be in the drawer right now.
+  double get expectedCashInDrawer => startingCash + shiftCashSales - cashRefunds;
+
+  /// Whether the cashier has a cash fund open, so the shift can be closed
+  /// even when nothing was sold.
+  final bool hasOpenCashFund;
 
   const DailyReportData({
     required this.id,
@@ -56,6 +67,9 @@ class DailyReportData {
     required this.salesByProduct,
     required this.cashLedger,
     this.startingCash = 0,
+    this.shiftCashSales = 0,
+    this.cashRefunds = 0,
+    this.hasOpenCashFund = false,
   });
 
   /// Cash ledger entries summarized per local calendar date, oldest date first.

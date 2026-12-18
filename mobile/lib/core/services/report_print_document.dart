@@ -72,12 +72,11 @@ abstract final class XReadingPrintDocument {
         currency: currency);
 
     _sectionHeader(instructions, 'CASH COLLECTED');
-    _amountRow(instructions, 'Opening Cash in Drawer', data.startingCash,
-        currency: currency);
     _amountRow(
         instructions, 'Cash Collected', data.cashCollected, currency: currency);
-    _amountRow(instructions, 'Expected Cash in Drawer',
-        data.expectedCashInDrawer, currency: currency);
+
+    _addDrawer(instructions, data.startingCash, data.shiftCashSales,
+        data.cashRefunds, data.expectedCashInDrawer, currency);
 
     _sectionHeader(instructions, 'OTHER SUMMARY');
     _amountRow(
@@ -132,13 +131,12 @@ abstract final class DailyReportPrintDocument {
     _countRow(instructions, 'Total Qty Sold', data.totalQtySold);
 
     _sectionHeader(instructions, 'CASH SALES');
-    _amountRow(instructions, 'Starting Cash (Cash Fund)', data.startingCash,
-        currency: currency);
     _amountRow(instructions, 'Cash Sales Total', data.cashSalesTotal,
         currency: currency);
     _countRow(instructions, 'Cash Sales Count', data.cashSalesCount);
-    _amountRow(instructions, 'Expected Cash in Drawer',
-        data.expectedCashInDrawer, currency: currency);
+
+    _addDrawer(instructions, data.startingCash, data.shiftCashSales,
+        data.cashRefunds, data.expectedCashInDrawer, currency);
 
     if (data.salesByProduct.isNotEmpty) {
       _sectionHeader(instructions, 'SALES BY PRODUCT');
@@ -301,6 +299,22 @@ void _amountRow(List<PrintInstruction> instructions,
 void _countRow(List<PrintInstruction> instructions, String label, int count) {
   instructions.add(PrintText(label));
   instructions.add(PrintText('$count', align: PrintAlign.right));
+}
+
+void _addDrawer(List<PrintInstruction> instructions,
+    double startingCash,
+    double shiftCashSales,
+    double cashRefunds,
+    double expected,
+    String currency,) {
+  _sectionHeader(instructions, 'CASH IN DRAWER (THIS SHIFT)');
+  _amountRow(instructions, 'Starting Cash (Cash Fund)', startingCash,
+      currency: currency);
+  _amountRow(instructions, 'Cash Sales', shiftCashSales, currency: currency);
+  _amountRow(instructions, 'Less: Cash Refunds', cashRefunds,
+      currency: currency);
+  _amountRow(instructions, 'Expected Cash in Drawer', expected,
+      currency: currency);
 }
 
 /// Itemized per-payment-method ledger, grouped by date, followed by a total

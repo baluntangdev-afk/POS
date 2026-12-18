@@ -6771,6 +6771,30 @@ class $XReadingsTableTable extends XReadingsTable
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
+  static const VerificationMeta _shiftCashSalesMeta = const VerificationMeta(
+    'shiftCashSales',
+  );
+  @override
+  late final GeneratedColumn<double> shiftCashSales = GeneratedColumn<double>(
+    'shift_cash_sales',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _cashRefundsMeta = const VerificationMeta(
+    'cashRefunds',
+  );
+  @override
+  late final GeneratedColumn<double> cashRefunds = GeneratedColumn<double>(
+    'cash_refunds',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6796,6 +6820,8 @@ class $XReadingsTableTable extends XReadingsTable
     cashCollected,
     paymentLedgersJson,
     startingCash,
+    shiftCashSales,
+    cashRefunds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7017,6 +7043,24 @@ class $XReadingsTableTable extends XReadingsTable
         ),
       );
     }
+    if (data.containsKey('shift_cash_sales')) {
+      context.handle(
+        _shiftCashSalesMeta,
+        shiftCashSales.isAcceptableOrUnknown(
+          data['shift_cash_sales']!,
+          _shiftCashSalesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cash_refunds')) {
+      context.handle(
+        _cashRefundsMeta,
+        cashRefunds.isAcceptableOrUnknown(
+          data['cash_refunds']!,
+          _cashRefundsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -7141,6 +7185,16 @@ class $XReadingsTableTable extends XReadingsTable
             DriftSqlType.double,
             data['${effectivePrefix}starting_cash'],
           )!,
+      shiftCashSales:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}shift_cash_sales'],
+          )!,
+      cashRefunds:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}cash_refunds'],
+          )!,
     );
   }
 
@@ -7175,6 +7229,8 @@ class XReadingsTableData extends DataClass
   final double cashCollected;
   final String paymentLedgersJson;
   final double startingCash;
+  final double shiftCashSales;
+  final double cashRefunds;
   const XReadingsTableData({
     required this.id,
     required this.cashierId,
@@ -7199,6 +7255,8 @@ class XReadingsTableData extends DataClass
     required this.cashCollected,
     required this.paymentLedgersJson,
     required this.startingCash,
+    required this.shiftCashSales,
+    required this.cashRefunds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7226,6 +7284,8 @@ class XReadingsTableData extends DataClass
     map['cash_collected'] = Variable<double>(cashCollected);
     map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson);
     map['starting_cash'] = Variable<double>(startingCash);
+    map['shift_cash_sales'] = Variable<double>(shiftCashSales);
+    map['cash_refunds'] = Variable<double>(cashRefunds);
     return map;
   }
 
@@ -7254,6 +7314,8 @@ class XReadingsTableData extends DataClass
       cashCollected: Value(cashCollected),
       paymentLedgersJson: Value(paymentLedgersJson),
       startingCash: Value(startingCash),
+      shiftCashSales: Value(shiftCashSales),
+      cashRefunds: Value(cashRefunds),
     );
   }
 
@@ -7290,6 +7352,8 @@ class XReadingsTableData extends DataClass
         json['paymentLedgersJson'],
       ),
       startingCash: serializer.fromJson<double>(json['startingCash']),
+      shiftCashSales: serializer.fromJson<double>(json['shiftCashSales']),
+      cashRefunds: serializer.fromJson<double>(json['cashRefunds']),
     );
   }
   @override
@@ -7319,6 +7383,8 @@ class XReadingsTableData extends DataClass
       'cashCollected': serializer.toJson<double>(cashCollected),
       'paymentLedgersJson': serializer.toJson<String>(paymentLedgersJson),
       'startingCash': serializer.toJson<double>(startingCash),
+      'shiftCashSales': serializer.toJson<double>(shiftCashSales),
+      'cashRefunds': serializer.toJson<double>(cashRefunds),
     };
   }
 
@@ -7346,6 +7412,8 @@ class XReadingsTableData extends DataClass
     double? cashCollected,
     String? paymentLedgersJson,
     double? startingCash,
+    double? shiftCashSales,
+    double? cashRefunds,
   }) => XReadingsTableData(
     id: id ?? this.id,
     cashierId: cashierId ?? this.cashierId,
@@ -7370,6 +7438,8 @@ class XReadingsTableData extends DataClass
     cashCollected: cashCollected ?? this.cashCollected,
     paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
     startingCash: startingCash ?? this.startingCash,
+    shiftCashSales: shiftCashSales ?? this.shiftCashSales,
+    cashRefunds: cashRefunds ?? this.cashRefunds,
   );
   XReadingsTableData copyWithCompanion(XReadingsTableCompanion data) {
     return XReadingsTableData(
@@ -7437,6 +7507,12 @@ class XReadingsTableData extends DataClass
           data.startingCash.present
               ? data.startingCash.value
               : this.startingCash,
+      shiftCashSales:
+          data.shiftCashSales.present
+              ? data.shiftCashSales.value
+              : this.shiftCashSales,
+      cashRefunds:
+          data.cashRefunds.present ? data.cashRefunds.value : this.cashRefunds,
     );
   }
 
@@ -7465,7 +7541,9 @@ class XReadingsTableData extends DataClass
           ..write('lowestSale: $lowestSale, ')
           ..write('cashCollected: $cashCollected, ')
           ..write('paymentLedgersJson: $paymentLedgersJson, ')
-          ..write('startingCash: $startingCash')
+          ..write('startingCash: $startingCash, ')
+          ..write('shiftCashSales: $shiftCashSales, ')
+          ..write('cashRefunds: $cashRefunds')
           ..write(')'))
         .toString();
   }
@@ -7495,6 +7573,8 @@ class XReadingsTableData extends DataClass
     cashCollected,
     paymentLedgersJson,
     startingCash,
+    shiftCashSales,
+    cashRefunds,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -7522,7 +7602,9 @@ class XReadingsTableData extends DataClass
           other.lowestSale == this.lowestSale &&
           other.cashCollected == this.cashCollected &&
           other.paymentLedgersJson == this.paymentLedgersJson &&
-          other.startingCash == this.startingCash);
+          other.startingCash == this.startingCash &&
+          other.shiftCashSales == this.shiftCashSales &&
+          other.cashRefunds == this.cashRefunds);
 }
 
 class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
@@ -7549,6 +7631,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
   final Value<double> cashCollected;
   final Value<String> paymentLedgersJson;
   final Value<double> startingCash;
+  final Value<double> shiftCashSales;
+  final Value<double> cashRefunds;
   const XReadingsTableCompanion({
     this.id = const Value.absent(),
     this.cashierId = const Value.absent(),
@@ -7573,6 +7657,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     this.cashCollected = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
     this.startingCash = const Value.absent(),
+    this.shiftCashSales = const Value.absent(),
+    this.cashRefunds = const Value.absent(),
   });
   XReadingsTableCompanion.insert({
     this.id = const Value.absent(),
@@ -7598,6 +7684,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     this.cashCollected = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
     this.startingCash = const Value.absent(),
+    this.shiftCashSales = const Value.absent(),
+    this.cashRefunds = const Value.absent(),
   }) : cashierId = Value(cashierId),
        cashierName = Value(cashierName),
        periodStart = Value(periodStart),
@@ -7633,6 +7721,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     Expression<double>? cashCollected,
     Expression<String>? paymentLedgersJson,
     Expression<double>? startingCash,
+    Expression<double>? shiftCashSales,
+    Expression<double>? cashRefunds,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -7660,6 +7750,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
       if (paymentLedgersJson != null)
         'payment_ledgers_json': paymentLedgersJson,
       if (startingCash != null) 'starting_cash': startingCash,
+      if (shiftCashSales != null) 'shift_cash_sales': shiftCashSales,
+      if (cashRefunds != null) 'cash_refunds': cashRefunds,
     });
   }
 
@@ -7687,6 +7779,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     Value<double>? cashCollected,
     Value<String>? paymentLedgersJson,
     Value<double>? startingCash,
+    Value<double>? shiftCashSales,
+    Value<double>? cashRefunds,
   }) {
     return XReadingsTableCompanion(
       id: id ?? this.id,
@@ -7712,6 +7806,8 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
       cashCollected: cashCollected ?? this.cashCollected,
       paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
       startingCash: startingCash ?? this.startingCash,
+      shiftCashSales: shiftCashSales ?? this.shiftCashSales,
+      cashRefunds: cashRefunds ?? this.cashRefunds,
     );
   }
 
@@ -7789,6 +7885,12 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     if (startingCash.present) {
       map['starting_cash'] = Variable<double>(startingCash.value);
     }
+    if (shiftCashSales.present) {
+      map['shift_cash_sales'] = Variable<double>(shiftCashSales.value);
+    }
+    if (cashRefunds.present) {
+      map['cash_refunds'] = Variable<double>(cashRefunds.value);
+    }
     return map;
   }
 
@@ -7817,7 +7919,9 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
           ..write('lowestSale: $lowestSale, ')
           ..write('cashCollected: $cashCollected, ')
           ..write('paymentLedgersJson: $paymentLedgersJson, ')
-          ..write('startingCash: $startingCash')
+          ..write('startingCash: $startingCash, ')
+          ..write('shiftCashSales: $shiftCashSales, ')
+          ..write('cashRefunds: $cashRefunds')
           ..write(')'))
         .toString();
   }
@@ -8030,6 +8134,30 @@ class $DailyReportsTableTable extends DailyReportsTable
     requiredDuringInsert: false,
     defaultValue: const Constant(0.0),
   );
+  static const VerificationMeta _shiftCashSalesMeta = const VerificationMeta(
+    'shiftCashSales',
+  );
+  @override
+  late final GeneratedColumn<double> shiftCashSales = GeneratedColumn<double>(
+    'shift_cash_sales',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  static const VerificationMeta _cashRefundsMeta = const VerificationMeta(
+    'cashRefunds',
+  );
+  @override
+  late final GeneratedColumn<double> cashRefunds = GeneratedColumn<double>(
+    'cash_refunds',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -8050,6 +8178,8 @@ class $DailyReportsTableTable extends DailyReportsTable
     salesByProductJson,
     cashLedgerJson,
     startingCash,
+    shiftCashSales,
+    cashRefunds,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8236,6 +8366,24 @@ class $DailyReportsTableTable extends DailyReportsTable
         ),
       );
     }
+    if (data.containsKey('shift_cash_sales')) {
+      context.handle(
+        _shiftCashSalesMeta,
+        shiftCashSales.isAcceptableOrUnknown(
+          data['shift_cash_sales']!,
+          _shiftCashSalesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cash_refunds')) {
+      context.handle(
+        _cashRefundsMeta,
+        cashRefunds.isAcceptableOrUnknown(
+          data['cash_refunds']!,
+          _cashRefundsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -8335,6 +8483,16 @@ class $DailyReportsTableTable extends DailyReportsTable
             DriftSqlType.double,
             data['${effectivePrefix}starting_cash'],
           )!,
+      shiftCashSales:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}shift_cash_sales'],
+          )!,
+      cashRefunds:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.double,
+            data['${effectivePrefix}cash_refunds'],
+          )!,
     );
   }
 
@@ -8364,6 +8522,8 @@ class DailyReportsTableData extends DataClass
   final String salesByProductJson;
   final String cashLedgerJson;
   final double startingCash;
+  final double shiftCashSales;
+  final double cashRefunds;
   const DailyReportsTableData({
     required this.id,
     required this.cashierId,
@@ -8383,6 +8543,8 @@ class DailyReportsTableData extends DataClass
     required this.salesByProductJson,
     required this.cashLedgerJson,
     required this.startingCash,
+    required this.shiftCashSales,
+    required this.cashRefunds,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8405,6 +8567,8 @@ class DailyReportsTableData extends DataClass
     map['sales_by_product_json'] = Variable<String>(salesByProductJson);
     map['cash_ledger_json'] = Variable<String>(cashLedgerJson);
     map['starting_cash'] = Variable<double>(startingCash);
+    map['shift_cash_sales'] = Variable<double>(shiftCashSales);
+    map['cash_refunds'] = Variable<double>(cashRefunds);
     return map;
   }
 
@@ -8428,6 +8592,8 @@ class DailyReportsTableData extends DataClass
       salesByProductJson: Value(salesByProductJson),
       cashLedgerJson: Value(cashLedgerJson),
       startingCash: Value(startingCash),
+      shiftCashSales: Value(shiftCashSales),
+      cashRefunds: Value(cashRefunds),
     );
   }
 
@@ -8457,6 +8623,8 @@ class DailyReportsTableData extends DataClass
       ),
       cashLedgerJson: serializer.fromJson<String>(json['cashLedgerJson']),
       startingCash: serializer.fromJson<double>(json['startingCash']),
+      shiftCashSales: serializer.fromJson<double>(json['shiftCashSales']),
+      cashRefunds: serializer.fromJson<double>(json['cashRefunds']),
     );
   }
   @override
@@ -8481,6 +8649,8 @@ class DailyReportsTableData extends DataClass
       'salesByProductJson': serializer.toJson<String>(salesByProductJson),
       'cashLedgerJson': serializer.toJson<String>(cashLedgerJson),
       'startingCash': serializer.toJson<double>(startingCash),
+      'shiftCashSales': serializer.toJson<double>(shiftCashSales),
+      'cashRefunds': serializer.toJson<double>(cashRefunds),
     };
   }
 
@@ -8503,6 +8673,8 @@ class DailyReportsTableData extends DataClass
     String? salesByProductJson,
     String? cashLedgerJson,
     double? startingCash,
+    double? shiftCashSales,
+    double? cashRefunds,
   }) => DailyReportsTableData(
     id: id ?? this.id,
     cashierId: cashierId ?? this.cashierId,
@@ -8522,6 +8694,8 @@ class DailyReportsTableData extends DataClass
     salesByProductJson: salesByProductJson ?? this.salesByProductJson,
     cashLedgerJson: cashLedgerJson ?? this.cashLedgerJson,
     startingCash: startingCash ?? this.startingCash,
+    shiftCashSales: shiftCashSales ?? this.shiftCashSales,
+    cashRefunds: cashRefunds ?? this.cashRefunds,
   );
   DailyReportsTableData copyWithCompanion(DailyReportsTableCompanion data) {
     return DailyReportsTableData(
@@ -8574,6 +8748,12 @@ class DailyReportsTableData extends DataClass
           data.startingCash.present
               ? data.startingCash.value
               : this.startingCash,
+      shiftCashSales:
+          data.shiftCashSales.present
+              ? data.shiftCashSales.value
+              : this.shiftCashSales,
+      cashRefunds:
+          data.cashRefunds.present ? data.cashRefunds.value : this.cashRefunds,
     );
   }
 
@@ -8597,7 +8777,9 @@ class DailyReportsTableData extends DataClass
           ..write('cashSalesCount: $cashSalesCount, ')
           ..write('salesByProductJson: $salesByProductJson, ')
           ..write('cashLedgerJson: $cashLedgerJson, ')
-          ..write('startingCash: $startingCash')
+          ..write('startingCash: $startingCash, ')
+          ..write('shiftCashSales: $shiftCashSales, ')
+          ..write('cashRefunds: $cashRefunds')
           ..write(')'))
         .toString();
   }
@@ -8622,6 +8804,8 @@ class DailyReportsTableData extends DataClass
     salesByProductJson,
     cashLedgerJson,
     startingCash,
+    shiftCashSales,
+    cashRefunds,
   );
   @override
   bool operator ==(Object other) =>
@@ -8644,7 +8828,9 @@ class DailyReportsTableData extends DataClass
           other.cashSalesCount == this.cashSalesCount &&
           other.salesByProductJson == this.salesByProductJson &&
           other.cashLedgerJson == this.cashLedgerJson &&
-          other.startingCash == this.startingCash);
+          other.startingCash == this.startingCash &&
+          other.shiftCashSales == this.shiftCashSales &&
+          other.cashRefunds == this.cashRefunds);
 }
 
 class DailyReportsTableCompanion
@@ -8667,6 +8853,8 @@ class DailyReportsTableCompanion
   final Value<String> salesByProductJson;
   final Value<String> cashLedgerJson;
   final Value<double> startingCash;
+  final Value<double> shiftCashSales;
+  final Value<double> cashRefunds;
   const DailyReportsTableCompanion({
     this.id = const Value.absent(),
     this.cashierId = const Value.absent(),
@@ -8686,6 +8874,8 @@ class DailyReportsTableCompanion
     this.salesByProductJson = const Value.absent(),
     this.cashLedgerJson = const Value.absent(),
     this.startingCash = const Value.absent(),
+    this.shiftCashSales = const Value.absent(),
+    this.cashRefunds = const Value.absent(),
   });
   DailyReportsTableCompanion.insert({
     this.id = const Value.absent(),
@@ -8706,6 +8896,8 @@ class DailyReportsTableCompanion
     required String salesByProductJson,
     required String cashLedgerJson,
     this.startingCash = const Value.absent(),
+    this.shiftCashSales = const Value.absent(),
+    this.cashRefunds = const Value.absent(),
   }) : cashierId = Value(cashierId),
        cashierName = Value(cashierName),
        periodStart = Value(periodStart),
@@ -8741,6 +8933,8 @@ class DailyReportsTableCompanion
     Expression<String>? salesByProductJson,
     Expression<String>? cashLedgerJson,
     Expression<double>? startingCash,
+    Expression<double>? shiftCashSales,
+    Expression<double>? cashRefunds,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -8762,6 +8956,8 @@ class DailyReportsTableCompanion
         'sales_by_product_json': salesByProductJson,
       if (cashLedgerJson != null) 'cash_ledger_json': cashLedgerJson,
       if (startingCash != null) 'starting_cash': startingCash,
+      if (shiftCashSales != null) 'shift_cash_sales': shiftCashSales,
+      if (cashRefunds != null) 'cash_refunds': cashRefunds,
     });
   }
 
@@ -8784,6 +8980,8 @@ class DailyReportsTableCompanion
     Value<String>? salesByProductJson,
     Value<String>? cashLedgerJson,
     Value<double>? startingCash,
+    Value<double>? shiftCashSales,
+    Value<double>? cashRefunds,
   }) {
     return DailyReportsTableCompanion(
       id: id ?? this.id,
@@ -8804,6 +9002,8 @@ class DailyReportsTableCompanion
       salesByProductJson: salesByProductJson ?? this.salesByProductJson,
       cashLedgerJson: cashLedgerJson ?? this.cashLedgerJson,
       startingCash: startingCash ?? this.startingCash,
+      shiftCashSales: shiftCashSales ?? this.shiftCashSales,
+      cashRefunds: cashRefunds ?? this.cashRefunds,
     );
   }
 
@@ -8864,6 +9064,12 @@ class DailyReportsTableCompanion
     if (startingCash.present) {
       map['starting_cash'] = Variable<double>(startingCash.value);
     }
+    if (shiftCashSales.present) {
+      map['shift_cash_sales'] = Variable<double>(shiftCashSales.value);
+    }
+    if (cashRefunds.present) {
+      map['cash_refunds'] = Variable<double>(cashRefunds.value);
+    }
     return map;
   }
 
@@ -8887,7 +9093,9 @@ class DailyReportsTableCompanion
           ..write('cashSalesCount: $cashSalesCount, ')
           ..write('salesByProductJson: $salesByProductJson, ')
           ..write('cashLedgerJson: $cashLedgerJson, ')
-          ..write('startingCash: $startingCash')
+          ..write('startingCash: $startingCash, ')
+          ..write('shiftCashSales: $shiftCashSales, ')
+          ..write('cashRefunds: $cashRefunds')
           ..write(')'))
         .toString();
   }
@@ -19446,6 +19654,8 @@ typedef $$XReadingsTableTableCreateCompanionBuilder =
       Value<double> cashCollected,
       Value<String> paymentLedgersJson,
       Value<double> startingCash,
+      Value<double> shiftCashSales,
+      Value<double> cashRefunds,
     });
 typedef $$XReadingsTableTableUpdateCompanionBuilder =
     XReadingsTableCompanion Function({
@@ -19472,6 +19682,8 @@ typedef $$XReadingsTableTableUpdateCompanionBuilder =
       Value<double> cashCollected,
       Value<String> paymentLedgersJson,
       Value<double> startingCash,
+      Value<double> shiftCashSales,
+      Value<double> cashRefunds,
     });
 
 class $$XReadingsTableTableFilterComposer
@@ -19595,6 +19807,16 @@ class $$XReadingsTableTableFilterComposer
 
   ColumnFilters<double> get startingCash => $composableBuilder(
     column: $table.startingCash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get shiftCashSales => $composableBuilder(
+    column: $table.shiftCashSales,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cashRefunds => $composableBuilder(
+    column: $table.cashRefunds,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -19722,6 +19944,16 @@ class $$XReadingsTableTableOrderingComposer
     column: $table.startingCash,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get shiftCashSales => $composableBuilder(
+    column: $table.shiftCashSales,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cashRefunds => $composableBuilder(
+    column: $table.cashRefunds,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$XReadingsTableTableAnnotationComposer
@@ -19839,6 +20071,16 @@ class $$XReadingsTableTableAnnotationComposer
     column: $table.startingCash,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get shiftCashSales => $composableBuilder(
+    column: $table.shiftCashSales,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get cashRefunds => $composableBuilder(
+    column: $table.cashRefunds,
+    builder: (column) => column,
+  );
 }
 
 class $$XReadingsTableTableTableManager
@@ -19905,6 +20147,8 @@ class $$XReadingsTableTableTableManager
                 Value<double> cashCollected = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
                 Value<double> startingCash = const Value.absent(),
+                Value<double> shiftCashSales = const Value.absent(),
+                Value<double> cashRefunds = const Value.absent(),
               }) => XReadingsTableCompanion(
                 id: id,
                 cashierId: cashierId,
@@ -19929,6 +20173,8 @@ class $$XReadingsTableTableTableManager
                 cashCollected: cashCollected,
                 paymentLedgersJson: paymentLedgersJson,
                 startingCash: startingCash,
+                shiftCashSales: shiftCashSales,
+                cashRefunds: cashRefunds,
               ),
           createCompanionCallback:
               ({
@@ -19955,6 +20201,8 @@ class $$XReadingsTableTableTableManager
                 Value<double> cashCollected = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
                 Value<double> startingCash = const Value.absent(),
+                Value<double> shiftCashSales = const Value.absent(),
+                Value<double> cashRefunds = const Value.absent(),
               }) => XReadingsTableCompanion.insert(
                 id: id,
                 cashierId: cashierId,
@@ -19979,6 +20227,8 @@ class $$XReadingsTableTableTableManager
                 cashCollected: cashCollected,
                 paymentLedgersJson: paymentLedgersJson,
                 startingCash: startingCash,
+                shiftCashSales: shiftCashSales,
+                cashRefunds: cashRefunds,
               ),
           withReferenceMapper:
               (p0) =>
@@ -20032,6 +20282,8 @@ typedef $$DailyReportsTableTableCreateCompanionBuilder =
       required String salesByProductJson,
       required String cashLedgerJson,
       Value<double> startingCash,
+      Value<double> shiftCashSales,
+      Value<double> cashRefunds,
     });
 typedef $$DailyReportsTableTableUpdateCompanionBuilder =
     DailyReportsTableCompanion Function({
@@ -20053,6 +20305,8 @@ typedef $$DailyReportsTableTableUpdateCompanionBuilder =
       Value<String> salesByProductJson,
       Value<String> cashLedgerJson,
       Value<double> startingCash,
+      Value<double> shiftCashSales,
+      Value<double> cashRefunds,
     });
 
 class $$DailyReportsTableTableFilterComposer
@@ -20151,6 +20405,16 @@ class $$DailyReportsTableTableFilterComposer
 
   ColumnFilters<double> get startingCash => $composableBuilder(
     column: $table.startingCash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get shiftCashSales => $composableBuilder(
+    column: $table.shiftCashSales,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cashRefunds => $composableBuilder(
+    column: $table.cashRefunds,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -20253,6 +20517,16 @@ class $$DailyReportsTableTableOrderingComposer
     column: $table.startingCash,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get shiftCashSales => $composableBuilder(
+    column: $table.shiftCashSales,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cashRefunds => $composableBuilder(
+    column: $table.cashRefunds,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DailyReportsTableTableAnnotationComposer
@@ -20343,6 +20617,16 @@ class $$DailyReportsTableTableAnnotationComposer
     column: $table.startingCash,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get shiftCashSales => $composableBuilder(
+    column: $table.shiftCashSales,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get cashRefunds => $composableBuilder(
+    column: $table.cashRefunds,
+    builder: (column) => column,
+  );
 }
 
 class $$DailyReportsTableTableTableManager
@@ -20409,6 +20693,8 @@ class $$DailyReportsTableTableTableManager
                 Value<String> salesByProductJson = const Value.absent(),
                 Value<String> cashLedgerJson = const Value.absent(),
                 Value<double> startingCash = const Value.absent(),
+                Value<double> shiftCashSales = const Value.absent(),
+                Value<double> cashRefunds = const Value.absent(),
               }) => DailyReportsTableCompanion(
                 id: id,
                 cashierId: cashierId,
@@ -20428,6 +20714,8 @@ class $$DailyReportsTableTableTableManager
                 salesByProductJson: salesByProductJson,
                 cashLedgerJson: cashLedgerJson,
                 startingCash: startingCash,
+                shiftCashSales: shiftCashSales,
+                cashRefunds: cashRefunds,
               ),
           createCompanionCallback:
               ({
@@ -20449,6 +20737,8 @@ class $$DailyReportsTableTableTableManager
                 required String salesByProductJson,
                 required String cashLedgerJson,
                 Value<double> startingCash = const Value.absent(),
+                Value<double> shiftCashSales = const Value.absent(),
+                Value<double> cashRefunds = const Value.absent(),
               }) => DailyReportsTableCompanion.insert(
                 id: id,
                 cashierId: cashierId,
@@ -20468,6 +20758,8 @@ class $$DailyReportsTableTableTableManager
                 salesByProductJson: salesByProductJson,
                 cashLedgerJson: cashLedgerJson,
                 startingCash: startingCash,
+                shiftCashSales: shiftCashSales,
+                cashRefunds: cashRefunds,
               ),
           withReferenceMapper:
               (p0) =>

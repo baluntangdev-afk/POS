@@ -962,31 +962,47 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
     return result.read<int>('qty');
   }
 
-  /// Cash taken in `[from, before)` — the end is exclusive so a sale made in
-  /// the same instant as a report boundary is never counted in both the
-  /// carried-over opening cash and the current period.
-  Future<double> getCashSalesBeforeForCashier(
+  /// Cash that moved through this cashier's drawer in `[from, to]`: the cash
+  /// tenders of their sales (completed, or later refunded — the cash was still
+  /// taken in) and the cash refunds given back on their sales.
+  Future<({double cashSales, double cashRefunds})> getShiftCashForCashier(
     DateTime from,
-    DateTime before,
+    DateTime to,
     int cashierId, {
     String? storeId,
   }) async {
     final storeFilter = (storeId != null) ? ' AND s.store_id = ?' : '';
-    final result = await customSelect(
+    final sales = await customSelect(
       'SELECT COALESCE(SUM(p.amount), 0) as total '
       'FROM sales s JOIN payments p ON p.sale_id = s.id AND p.method = ? '
-      'WHERE s.created_at >= ? AND s.created_at < ? AND s.status = ? AND s.cashier_id = ?$storeFilter',
+      "WHERE s.created_at BETWEEN ? AND ? AND s.status IN ('completed', 'refunded') "
+      'AND s.cashier_id = ?$storeFilter',
       variables: [
         Variable.withString('cash'),
         Variable.withDateTime(from),
-        Variable.withDateTime(before),
-        Variable.withString('completed'),
+        Variable.withDateTime(to),
         Variable.withInt(cashierId),
         if (storeId != null) Variable.withString(storeId),
       ],
       readsFrom: {salesTable, paymentsTable},
     ).getSingle();
-    return result.read<double>('total');
+    final refunds = await customSelect(
+      'SELECT COALESCE(SUM(r.total), 0) as total '
+      'FROM refunds r JOIN sales s ON s.id = r.sale_id '
+      "WHERE r.created_at BETWEEN ? AND ? AND LOWER(r.method) LIKE 'cash%' "
+      'AND s.cashier_id = ?$storeFilter',
+      variables: [
+        Variable.withDateTime(from),
+        Variable.withDateTime(to),
+        Variable.withInt(cashierId),
+        if (storeId != null) Variable.withString(storeId),
+      ],
+      readsFrom: {salesTable, refundsTable},
+    ).getSingle();
+    return (
+      cashSales: sales.read<double>('total'),
+      cashRefunds: refunds.read<double>('total'),
+    );
   }
   Future<({double total, int count})> getCashSalesForDateRange(
     DateTime from,

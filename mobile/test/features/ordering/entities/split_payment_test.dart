@@ -51,7 +51,10 @@ void main() {
         SalePayment(method: 'cash', amountPaid: 40, cashReceived: 50),
         SalePayment(method: 'GCash', amountPaid: 60, cashReceived: 60, reference: 'r1'),
       ]);
-      expect(lines.where((l) => !l.isChange), hasLength(2));
+      final tenders = lines.where((l) => !l.isChange).toList();
+      expect(tenders, hasLength(2));
+      expect(tenders[0].amount, 50, reason: 'cash shows the amount handed over');
+      expect(tenders[1].amount, 60);
       expect(lines.where((l) => l.isChange).single.amount, 10);
     });
   });

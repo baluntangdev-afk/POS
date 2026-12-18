@@ -41,6 +41,7 @@ Future<bool> downloadAndInstall(
 ) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final progress = ValueNotifier<double?>(null);
+  var progressOpen = true;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -63,6 +64,13 @@ Future<bool> downloadAndInstall(
     ),
   );
 
+  void closeProgress() {
+    if (!progressOpen) return;
+    progressOpen = false;
+    navigator.pop();
+  }
+
+  var downloaded = false;
   try {
     final path = await client.download(
       offer,
@@ -70,30 +78,38 @@ Future<bool> downloadAndInstall(
         if (total > 0) progress.value = received / total;
       },
     );
-    navigator.pop();
-    final status = await client.install(path);
-    if (status == InstallStatus.needsPermission && context.mounted) {
-      await showDialog<void>(
+    downloaded = true;
+    closeProgress();
+    // Android opens its "install unknown apps" settings when the permission is
+    // missing; once the user allows it they come back here and retry with the
+    // file already downloaded.
+    while (await client.install(path) == InstallStatus.needsPermission) {
+      if (!context.mounted) return false;
+      final retry = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Allow installs'),
           content: const Text(
             'Turn on "Allow from this source" for POS Mobile, come back, '
-            'and tap Update again.',
+            'and tap Install.',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('OK'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Later'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Install'),
             ),
           ],
         ),
       );
-      return false;
+      if (retry != true) return false;
     }
     return true;
   } catch (error) {
-    if (navigator.canPop()) navigator.pop();
+    closeProgress();
     if (context.mounted) {
       await showDialog<void>(
         context: context,
@@ -103,8 +119,11 @@ Future<bool> downloadAndInstall(
             error is UpdateChecksumException
                 ? 'The downloaded file did not match the published checksum. '
                     'Nothing was installed.'
-                : 'The update could not be downloaded. Try again when the '
-                    'network is available.',
+                : downloaded
+                    ? 'The installer could not be opened. Try again from '
+                        'Settings > App Updates.'
+                    : 'The update could not be downloaded. Try again when the '
+                        'network is available.',
           ),
           actions: [
             TextButton(

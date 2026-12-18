@@ -22,4 +22,6 @@ class DailyReportsTable extends Table {
   TextColumn get salesByProductJson => text()();
   TextColumn get cashLedgerJson => text()();
   RealColumn get startingCash => real().withDefault(const Constant(0.0))();
+  RealColumn get shiftCashSales => real().withDefault(const Constant(0.0))();
+  RealColumn get cashRefunds => real().withDefault(const Constant(0.0))();
 }

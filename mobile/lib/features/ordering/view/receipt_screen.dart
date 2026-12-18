@@ -347,7 +347,7 @@ class _StatusBanner extends StatelessWidget {
               ],
             ),
           ),
-          if (!isVoided && receipt.payment.method == 'cash') ...[
+          if (!isVoided && receipt.payments.any((p) => p.isCash)) ...[
             const Gap(AppSpacing.sm),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -357,7 +357,7 @@ class _StatusBanner extends StatelessWidget {
                   style: AppTextStyles.bodySm.copyWith(color: color),
                 ),
                 Text(
-                  'PHP ${receipt.payment.change.toStringAsFixed(2)}',
+                  'PHP ${receipt.payments.fold(0.0, (s, p) => s + p.change).toStringAsFixed(2)}',
                   style: AppTextStyles.headingMd.copyWith(
                     color: color,
                     fontWeight: FontWeight.w800,

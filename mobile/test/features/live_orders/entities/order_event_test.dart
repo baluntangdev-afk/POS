@@ -64,4 +64,70 @@ void main() {
       expect(event!.data.id, 'ord_1');
     });
   });
+
+  group('QR table orders', () {
+    Map<String, dynamic> qrEvent() {
+      final e = _wireEvent();
+      final data = e['data'] as Map<String, dynamic>;
+      e['data'] = {
+        ...data,
+        'id': 'QR-ABCD2345',
+        'source': 'qr_table',
+        'payment_status': 'paid',
+        'payment_provider': 'test',
+        'notes': 'serve together',
+        'items': [
+          {
+            'product_id': '10:20',
+            'product_name': 'Americano · Iced',
+            'quantity': 2,
+            'price': 120,
+            'notes': 'less ice',
+          },
+        ],
+      };
+      return e;
+    }
+
+    test('parses source, payment and notes', () {
+      final data = OrderEvent.fromWireJson(qrEvent())!.data;
+
+      expect(data.isQrOrder, isTrue);
+      expect(data.isTestPayment, isTrue);
+      expect(data.paymentStatus, 'paid');
+      expect(data.notes, 'serve together');
+      expect(data.items.single.notes, 'less ice');
+    });
+
+    test('survives the local storage round-trip', () {
+      final data = OrderData.fromJson(OrderEvent.fromWireJson(qrEvent())!.data.toJson());
+
+      expect(data.isQrOrder, isTrue);
+      expect(data.paymentProvider, 'test');
+      expect(data.notes, 'serve together');
+      expect(data.items.single.notes, 'less ice');
+    });
+
+    test('keeps how a Maya-paid order was paid', () {
+      final e = qrEvent();
+      e['data'] = {
+        ...e['data'] as Map<String, dynamic>,
+        'payment_provider': 'maya',
+        'payment_method': 'gcash',
+      };
+      final parsed = OrderEvent.fromWireJson(e)!.data;
+      final data = OrderData.fromJson(parsed.toJson());
+
+      expect(data.isTestPayment, isFalse);
+      expect(data.paymentMethod, 'gcash');
+    });
+
+    test('Cartivo orders are not QR orders and blank notes stay null', () {
+      final data = OrderEvent.fromWireJson(_wireEvent())!.data;
+
+      expect(data.isQrOrder, isFalse);
+      expect(data.notes, isNull);
+      expect(data.items.single.notes, isNull);
+    });
+  });
 }

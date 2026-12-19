@@ -351,6 +351,20 @@ class OrdersFeedNotifier extends AsyncNotifier<OrdersFeedState> {
     }
   }
 
+  /// QR table orders aren't Cartivo orders: their status goes to the
+  /// webhook-receiver, which also shows it to the customer.
+  Future<Result<OrderEvent, OrderUpdateError>> updateQrOrderStatus(
+    OrderEvent order,
+    PosOrderStatus status, {
+    String? reason,
+  }) => applyOrderUpdate(
+    order.data.id,
+    updates: {
+      'status': status.name,
+      if (reason != null && reason.isNotEmpty) 'cancel_reason': reason,
+    },
+  );
+
   /// Pushes [status] for [order] to Cartivo (`POST /pos/orders/{n}/status`)
   /// and, once accepted, persists the order locally with the new status so the
   /// Orders screen reflects it right away. Returns the reason on failure so the

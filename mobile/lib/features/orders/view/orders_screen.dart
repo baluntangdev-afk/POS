@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/result/result.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -19,6 +18,7 @@ import '../../live_orders/state/orders_count_provider.dart';
 import '../../live_orders/state/webhook_auth_status_provider.dart';
 import '../../live_orders/entities/pos_order_status.dart';
 import '../../live_orders/use_cases/cartivo_pos_error.dart';
+import '../../live_orders/use_cases/order_update_error.dart';
 import '../../live_orders/use_cases/webhook_auth_error.dart';
 import 'order_status.dart';
 
@@ -583,51 +583,71 @@ class _OrderDetailSheet extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(orderDetailProvider(event.data.id));
+    // QR table orders exist only in the webhook-receiver, so the event itself
+    // is the full order; Cartivo has nothing to fetch.
+    final isQr = event.data.isQrOrder;
+    final detail = isQr ? null : ref.watch(orderDetailProvider(event.data.id));
     // Latest local copy after a status change; the fetched detail can lag it.
     final current = useState(event);
     final isSubmitting = useState(false);
     // Shown inside the sheet: a SnackBar would render on the Scaffold behind
     // the modal sheet and be hidden by it.
     final actionError = useState<String?>(null);
-    final fetched = detail.value;
+    final fetched = detail?.value;
     final data = fetched ?? event.data;
-    final isLoading = detail.isLoading && fetched == null;
-    final error = (detail.hasError && !detail.isLoading) ? detail.error : null;
+    final isLoading = (detail?.isLoading ?? false) && fetched == null;
+    final error =
+        (detail != null && detail.hasError && !detail.isLoading)
+            ? detail.error
+            : null;
 
     Future<void> submit(
-      Future<Result<OrderEvent, CartivoPosFailure>> Function() action,
+      Future<(OrderEvent?, String?)> Function() action,
     ) async {
       if (isSubmitting.value) return;
       isSubmitting.value = true;
       actionError.value = null;
-      final result = await action();
+      final (updated, message) = await action();
       if (!context.mounted) return;
       isSubmitting.value = false;
-      if (result.isFailure) {
-        actionError.value = result.error.message;
+      if (updated == null) {
+        actionError.value = message;
       } else {
-        current.value = result.value;
+        current.value = updated;
       }
     }
 
+    Future<(OrderEvent?, String?)> pushStatus(
+      PosOrderStatus status, {
+      String? reason,
+    }) async {
+      final notifier = ref.read(ordersFeedNotifierProvider.notifier);
+      if (isQr) {
+        final result = await notifier.updateQrOrderStatus(
+          current.value,
+          status,
+          reason: reason,
+        );
+        return result.isFailure
+            ? (null, result.error.message)
+            : (result.value, null);
+      }
+      final result = await notifier.updateCartivoOrderStatus(
+        current.value,
+        status,
+        reason: reason,
+      );
+      return result.isFailure
+          ? (null, result.error.message)
+          : (result.value, null);
+    }
+
     Future<void> changeStatus(OrderCardStatus next) => submit(
-      () => ref
-          .read(ordersFeedNotifierProvider.notifier)
-          .updateCartivoOrderStatus(
-            current.value,
-            PosOrderStatus.values.byName(next.rawValue),
-          ),
+      () => pushStatus(PosOrderStatus.values.byName(next.rawValue)),
     );
 
     Future<void> cancelOrder(String reason) => submit(
-      () => ref
-          .read(ordersFeedNotifierProvider.notifier)
-          .updateCartivoOrderStatus(
-            current.value,
-            PosOrderStatus.cancelled,
-            reason: reason,
-          ),
+      () => pushStatus(PosOrderStatus.cancelled, reason: reason),
     );
 
     // The fetched order carries Cartivo's own status; after a local change the
@@ -920,6 +940,10 @@ class _OrderContent extends StatelessWidget {
           _PickupCard(schedule: pickupSchedule, notes: data.pickupNotes),
           const SizedBox(height: AppSpacing.md),
         ],
+        if (data.isQrOrder) ...[
+          _QrOrderCard(data: data),
+          const SizedBox(height: AppSpacing.md),
+        ],
         _CustomerRow(name: data.customerName, email: data.customerEmail),
         const SizedBox(height: AppSpacing.lg),
         Row(
@@ -994,6 +1018,78 @@ class _PickupCard extends StatelessWidget {
                     padding: const EdgeInsets.only(top: AppSpacing.xs),
                     child: Text(
                       notes!.trim(),
+                      style: AppTextStyles.bodyMd.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String? _paymentMethodLabel(String? method) => switch (method) {
+  null => null,
+  'gcash' => 'GCash',
+  'qrph' => 'QR Ph',
+  'maya' => 'Maya',
+  'card' => 'Card',
+  'shopeepay' => 'ShopeePay',
+  'wechat' => 'WeChat Pay',
+  _ => method,
+};
+
+/// Table QR order: how it was paid and the customer's note for the order.
+class _QrOrderCard extends StatelessWidget {
+  final OrderData data;
+
+  const _QrOrderCard({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final test = data.isTestPayment;
+    final paid = data.paymentStatus == 'paid';
+    final payment =
+        test
+            ? 'TEST payment — no money received. Collect payment at the counter.'
+            : paid
+            ? switch (_paymentMethodLabel(data.paymentMethod)) {
+              final method? => 'Paid online · $method',
+              null => 'Paid online',
+            }
+            : 'Not paid';
+    final hasNotes = (data.notes ?? '').isNotEmpty;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: test ? AppColors.warningLight : AppColors.background,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.md,
+        children: [
+          const Icon(Icons.qr_code_2, color: AppColors.primary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TABLE QR ORDER',
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text(payment, style: AppTextStyles.headingSm),
+                if (hasNotes)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(
+                      'Note: ${data.notes}',
                       style: AppTextStyles.bodyMd.copyWith(
                         color: AppColors.textSecondary,
                       ),
@@ -1246,6 +1342,14 @@ class _ItemRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(item.productName, style: AppTextStyles.labelLg),
+                if (item.notes != null)
+                  Text(
+                    '“${item.notes}”',
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.warning,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
                 if (item.quantity > 1)
                   Text(
                     '${money.format(item.price)} each',

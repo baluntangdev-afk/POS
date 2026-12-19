@@ -32,12 +32,16 @@ class OrderEventItem {
     required this.productName,
     required this.quantity,
     required this.price,
+    this.notes,
   });
 
   final String productId;
   final String productName;
   final int quantity;
   final num price;
+
+  /// Customer's request for this line (e.g. "less ice"); QR table orders.
+  final String? notes;
 
   /// Lenient on purpose: a line item with an odd/missing field falls back to
   /// a sensible default rather than throwing, so one bad item can't drop the
@@ -48,7 +52,13 @@ class OrderEventItem {
     productName: json['product_name']?.toString() ?? '',
     quantity: (json['quantity'] as num?)?.toInt() ?? 1,
     price: json['price'] as num? ?? 0,
+    notes: _nonEmpty(json['notes']),
   );
+}
+
+String? _nonEmpty(Object? value) {
+  final s = value?.toString().trim() ?? '';
+  return s.isEmpty ? null : s;
 }
 
 enum FulfillmentType {
@@ -107,6 +117,11 @@ class OrderData {
     this.pickupDate,
     this.pickupTime,
     this.pickupNotes,
+    this.source,
+    this.paymentStatus,
+    this.paymentProvider,
+    this.paymentMethod,
+    this.notes,
   });
 
   final String id;
@@ -131,6 +146,26 @@ class OrderData {
   final String? pickupDate;
   final String? pickupTime;
   final String? pickupNotes;
+
+  /// `qr_table` for orders placed by scanning a table QR code. Those live in
+  /// the webhook-receiver, not Cartivo, so their status goes back through the
+  /// receiver ([isQrOrder]).
+  final String? source;
+
+  /// QR orders only: `paid` once the customer paid; [paymentProvider] `test`
+  /// means a simulated payment — collect the money at the counter.
+  final String? paymentStatus;
+  final String? paymentProvider;
+
+  /// How a QR order was paid as Maya reports it (gcash, qrph, maya,
+  /// card...); null when unknown.
+  final String? paymentMethod;
+
+  /// Customer's note for the whole order (QR orders).
+  final String? notes;
+
+  bool get isQrOrder => source == 'qr_table';
+  bool get isTestPayment => paymentProvider == 'test';
 
   /// Lenient on purpose: only [id] is truly required (it keys the local row
   /// and every update call). Every other field falls back to a sane default
@@ -166,6 +201,11 @@ class OrderData {
       pickupDate: json['pickup_date']?.toString(),
       pickupTime: json['pickup_time']?.toString(),
       pickupNotes: json['pickup_notes']?.toString(),
+      source: _nonEmpty(json['source']),
+      paymentStatus: _nonEmpty(json['payment_status']),
+      paymentProvider: _nonEmpty(json['payment_provider']),
+      paymentMethod: _nonEmpty(json['payment_method']),
+      notes: _nonEmpty(json['notes']),
     );
   }
 
@@ -194,6 +234,7 @@ class OrderData {
                 'product_name': i.productName,
                 'quantity': i.quantity,
                 'price': i.price,
+                'notes': i.notes,
               },
             )
             .toList(),
@@ -201,6 +242,11 @@ class OrderData {
     'pickup_date': pickupDate,
     'pickup_time': pickupTime,
     'pickup_notes': pickupNotes,
+    'source': source,
+    'payment_status': paymentStatus,
+    'payment_provider': paymentProvider,
+    'payment_method': paymentMethod,
+    'notes': notes,
   };
 }
 

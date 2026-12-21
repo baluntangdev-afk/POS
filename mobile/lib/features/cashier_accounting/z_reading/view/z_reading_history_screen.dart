@@ -222,6 +222,7 @@ class ZReadingReprintScreen extends HookConsumerWidget {
       paymentLedgers: paymentLedgers,
       salesByCashier: salesByCashier,
       discounts: discounts,
+      onlineOrders: OnlineOrdersLedger.decode(row.onlineOrdersJson),
     );
   }
 }

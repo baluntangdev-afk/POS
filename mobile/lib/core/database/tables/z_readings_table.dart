@@ -30,4 +30,6 @@ class ZReadingsTable extends Table {
   TextColumn get salesByCashierJson => text()();
   TextColumn get discountsJson => text().withDefault(const Constant('[]'))();
   TextColumn get paymentLedgersJson => text().withDefault(const Constant('[]'))();
+  // Paid QR / Cartivo orders of the period, listed apart from the sales totals.
+  TextColumn get onlineOrdersJson => text().withDefault(const Constant('[]'))();
 }

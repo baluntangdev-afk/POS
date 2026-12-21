@@ -85,7 +85,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -379,6 +379,15 @@ class AppDatabase extends _$AppDatabase {
             }
             if (!await _hasColumn('daily_reports', 'cash_refunds')) {
               await m.addColumn(dailyReportsTable, dailyReportsTable.cashRefunds);
+            }
+          }
+          if (from < 22) {
+            // Paid online (QR / Cartivo) orders listed on X and Z readings.
+            if (!await _hasColumn('x_readings', 'online_orders_json')) {
+              await m.addColumn(xReadingsTable, xReadingsTable.onlineOrdersJson);
+            }
+            if (!await _hasColumn('z_readings', 'online_orders_json')) {
+              await m.addColumn(zReadingsTable, zReadingsTable.onlineOrdersJson);
             }
           }
         },

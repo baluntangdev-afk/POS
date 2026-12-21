@@ -207,6 +207,7 @@ class ZReadingReportBody extends StatelessWidget {
           ],
         ),
         for (final ledger in data.paymentLedgers) PaymentLedgerSection(ledger: ledger),
+        OnlineOrdersSection(ledger: data.onlineOrders),
         ReportSection(
           title: 'TRANSACTION SUMMARY',
           rows: [

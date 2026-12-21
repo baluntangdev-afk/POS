@@ -6759,6 +6759,18 @@ class $XReadingsTableTable extends XReadingsTable
         requiredDuringInsert: false,
         defaultValue: const Constant('[]'),
       );
+  static const VerificationMeta _onlineOrdersJsonMeta = const VerificationMeta(
+    'onlineOrdersJson',
+  );
+  @override
+  late final GeneratedColumn<String> onlineOrdersJson = GeneratedColumn<String>(
+    'online_orders_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _startingCashMeta = const VerificationMeta(
     'startingCash',
   );
@@ -6819,6 +6831,7 @@ class $XReadingsTableTable extends XReadingsTable
     lowestSale,
     cashCollected,
     paymentLedgersJson,
+    onlineOrdersJson,
     startingCash,
     shiftCashSales,
     cashRefunds,
@@ -7034,6 +7047,15 @@ class $XReadingsTableTable extends XReadingsTable
         ),
       );
     }
+    if (data.containsKey('online_orders_json')) {
+      context.handle(
+        _onlineOrdersJsonMeta,
+        onlineOrdersJson.isAcceptableOrUnknown(
+          data['online_orders_json']!,
+          _onlineOrdersJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('starting_cash')) {
       context.handle(
         _startingCashMeta,
@@ -7180,6 +7202,11 @@ class $XReadingsTableTable extends XReadingsTable
             DriftSqlType.string,
             data['${effectivePrefix}payment_ledgers_json'],
           )!,
+      onlineOrdersJson:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}online_orders_json'],
+          )!,
       startingCash:
           attachedDatabase.typeMapping.read(
             DriftSqlType.double,
@@ -7228,6 +7255,7 @@ class XReadingsTableData extends DataClass
   final double lowestSale;
   final double cashCollected;
   final String paymentLedgersJson;
+  final String onlineOrdersJson;
   final double startingCash;
   final double shiftCashSales;
   final double cashRefunds;
@@ -7254,6 +7282,7 @@ class XReadingsTableData extends DataClass
     required this.lowestSale,
     required this.cashCollected,
     required this.paymentLedgersJson,
+    required this.onlineOrdersJson,
     required this.startingCash,
     required this.shiftCashSales,
     required this.cashRefunds,
@@ -7283,6 +7312,7 @@ class XReadingsTableData extends DataClass
     map['lowest_sale'] = Variable<double>(lowestSale);
     map['cash_collected'] = Variable<double>(cashCollected);
     map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson);
+    map['online_orders_json'] = Variable<String>(onlineOrdersJson);
     map['starting_cash'] = Variable<double>(startingCash);
     map['shift_cash_sales'] = Variable<double>(shiftCashSales);
     map['cash_refunds'] = Variable<double>(cashRefunds);
@@ -7313,6 +7343,7 @@ class XReadingsTableData extends DataClass
       lowestSale: Value(lowestSale),
       cashCollected: Value(cashCollected),
       paymentLedgersJson: Value(paymentLedgersJson),
+      onlineOrdersJson: Value(onlineOrdersJson),
       startingCash: Value(startingCash),
       shiftCashSales: Value(shiftCashSales),
       cashRefunds: Value(cashRefunds),
@@ -7351,6 +7382,7 @@ class XReadingsTableData extends DataClass
       paymentLedgersJson: serializer.fromJson<String>(
         json['paymentLedgersJson'],
       ),
+      onlineOrdersJson: serializer.fromJson<String>(json['onlineOrdersJson']),
       startingCash: serializer.fromJson<double>(json['startingCash']),
       shiftCashSales: serializer.fromJson<double>(json['shiftCashSales']),
       cashRefunds: serializer.fromJson<double>(json['cashRefunds']),
@@ -7382,6 +7414,7 @@ class XReadingsTableData extends DataClass
       'lowestSale': serializer.toJson<double>(lowestSale),
       'cashCollected': serializer.toJson<double>(cashCollected),
       'paymentLedgersJson': serializer.toJson<String>(paymentLedgersJson),
+      'onlineOrdersJson': serializer.toJson<String>(onlineOrdersJson),
       'startingCash': serializer.toJson<double>(startingCash),
       'shiftCashSales': serializer.toJson<double>(shiftCashSales),
       'cashRefunds': serializer.toJson<double>(cashRefunds),
@@ -7411,6 +7444,7 @@ class XReadingsTableData extends DataClass
     double? lowestSale,
     double? cashCollected,
     String? paymentLedgersJson,
+    String? onlineOrdersJson,
     double? startingCash,
     double? shiftCashSales,
     double? cashRefunds,
@@ -7437,6 +7471,7 @@ class XReadingsTableData extends DataClass
     lowestSale: lowestSale ?? this.lowestSale,
     cashCollected: cashCollected ?? this.cashCollected,
     paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
+    onlineOrdersJson: onlineOrdersJson ?? this.onlineOrdersJson,
     startingCash: startingCash ?? this.startingCash,
     shiftCashSales: shiftCashSales ?? this.shiftCashSales,
     cashRefunds: cashRefunds ?? this.cashRefunds,
@@ -7503,6 +7538,10 @@ class XReadingsTableData extends DataClass
           data.paymentLedgersJson.present
               ? data.paymentLedgersJson.value
               : this.paymentLedgersJson,
+      onlineOrdersJson:
+          data.onlineOrdersJson.present
+              ? data.onlineOrdersJson.value
+              : this.onlineOrdersJson,
       startingCash:
           data.startingCash.present
               ? data.startingCash.value
@@ -7541,6 +7580,7 @@ class XReadingsTableData extends DataClass
           ..write('lowestSale: $lowestSale, ')
           ..write('cashCollected: $cashCollected, ')
           ..write('paymentLedgersJson: $paymentLedgersJson, ')
+          ..write('onlineOrdersJson: $onlineOrdersJson, ')
           ..write('startingCash: $startingCash, ')
           ..write('shiftCashSales: $shiftCashSales, ')
           ..write('cashRefunds: $cashRefunds')
@@ -7572,6 +7612,7 @@ class XReadingsTableData extends DataClass
     lowestSale,
     cashCollected,
     paymentLedgersJson,
+    onlineOrdersJson,
     startingCash,
     shiftCashSales,
     cashRefunds,
@@ -7602,6 +7643,7 @@ class XReadingsTableData extends DataClass
           other.lowestSale == this.lowestSale &&
           other.cashCollected == this.cashCollected &&
           other.paymentLedgersJson == this.paymentLedgersJson &&
+          other.onlineOrdersJson == this.onlineOrdersJson &&
           other.startingCash == this.startingCash &&
           other.shiftCashSales == this.shiftCashSales &&
           other.cashRefunds == this.cashRefunds);
@@ -7630,6 +7672,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
   final Value<double> lowestSale;
   final Value<double> cashCollected;
   final Value<String> paymentLedgersJson;
+  final Value<String> onlineOrdersJson;
   final Value<double> startingCash;
   final Value<double> shiftCashSales;
   final Value<double> cashRefunds;
@@ -7656,6 +7699,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     this.lowestSale = const Value.absent(),
     this.cashCollected = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
+    this.onlineOrdersJson = const Value.absent(),
     this.startingCash = const Value.absent(),
     this.shiftCashSales = const Value.absent(),
     this.cashRefunds = const Value.absent(),
@@ -7683,6 +7727,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     this.lowestSale = const Value.absent(),
     this.cashCollected = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
+    this.onlineOrdersJson = const Value.absent(),
     this.startingCash = const Value.absent(),
     this.shiftCashSales = const Value.absent(),
     this.cashRefunds = const Value.absent(),
@@ -7720,6 +7765,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     Expression<double>? lowestSale,
     Expression<double>? cashCollected,
     Expression<String>? paymentLedgersJson,
+    Expression<String>? onlineOrdersJson,
     Expression<double>? startingCash,
     Expression<double>? shiftCashSales,
     Expression<double>? cashRefunds,
@@ -7749,6 +7795,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
       if (cashCollected != null) 'cash_collected': cashCollected,
       if (paymentLedgersJson != null)
         'payment_ledgers_json': paymentLedgersJson,
+      if (onlineOrdersJson != null) 'online_orders_json': onlineOrdersJson,
       if (startingCash != null) 'starting_cash': startingCash,
       if (shiftCashSales != null) 'shift_cash_sales': shiftCashSales,
       if (cashRefunds != null) 'cash_refunds': cashRefunds,
@@ -7778,6 +7825,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     Value<double>? lowestSale,
     Value<double>? cashCollected,
     Value<String>? paymentLedgersJson,
+    Value<String>? onlineOrdersJson,
     Value<double>? startingCash,
     Value<double>? shiftCashSales,
     Value<double>? cashRefunds,
@@ -7805,6 +7853,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
       lowestSale: lowestSale ?? this.lowestSale,
       cashCollected: cashCollected ?? this.cashCollected,
       paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
+      onlineOrdersJson: onlineOrdersJson ?? this.onlineOrdersJson,
       startingCash: startingCash ?? this.startingCash,
       shiftCashSales: shiftCashSales ?? this.shiftCashSales,
       cashRefunds: cashRefunds ?? this.cashRefunds,
@@ -7882,6 +7931,9 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
     if (paymentLedgersJson.present) {
       map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson.value);
     }
+    if (onlineOrdersJson.present) {
+      map['online_orders_json'] = Variable<String>(onlineOrdersJson.value);
+    }
     if (startingCash.present) {
       map['starting_cash'] = Variable<double>(startingCash.value);
     }
@@ -7919,6 +7971,7 @@ class XReadingsTableCompanion extends UpdateCompanion<XReadingsTableData> {
           ..write('lowestSale: $lowestSale, ')
           ..write('cashCollected: $cashCollected, ')
           ..write('paymentLedgersJson: $paymentLedgersJson, ')
+          ..write('onlineOrdersJson: $onlineOrdersJson, ')
           ..write('startingCash: $startingCash, ')
           ..write('shiftCashSales: $shiftCashSales, ')
           ..write('cashRefunds: $cashRefunds')
@@ -9396,6 +9449,18 @@ class $ZReadingsTableTable extends ZReadingsTable
         requiredDuringInsert: false,
         defaultValue: const Constant('[]'),
       );
+  static const VerificationMeta _onlineOrdersJsonMeta = const VerificationMeta(
+    'onlineOrdersJson',
+  );
+  @override
+  late final GeneratedColumn<String> onlineOrdersJson = GeneratedColumn<String>(
+    'online_orders_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9424,6 +9489,7 @@ class $ZReadingsTableTable extends ZReadingsTable
     salesByCashierJson,
     discountsJson,
     paymentLedgersJson,
+    onlineOrdersJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9699,6 +9765,15 @@ class $ZReadingsTableTable extends ZReadingsTable
         ),
       );
     }
+    if (data.containsKey('online_orders_json')) {
+      context.handle(
+        _onlineOrdersJsonMeta,
+        onlineOrdersJson.isAcceptableOrUnknown(
+          data['online_orders_json']!,
+          _onlineOrdersJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -9838,6 +9913,11 @@ class $ZReadingsTableTable extends ZReadingsTable
             DriftSqlType.string,
             data['${effectivePrefix}payment_ledgers_json'],
           )!,
+      onlineOrdersJson:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}online_orders_json'],
+          )!,
     );
   }
 
@@ -9875,6 +9955,7 @@ class ZReadingsTableData extends DataClass
   final String salesByCashierJson;
   final String discountsJson;
   final String paymentLedgersJson;
+  final String onlineOrdersJson;
   const ZReadingsTableData({
     required this.id,
     required this.zCounter,
@@ -9902,6 +9983,7 @@ class ZReadingsTableData extends DataClass
     required this.salesByCashierJson,
     required this.discountsJson,
     required this.paymentLedgersJson,
+    required this.onlineOrdersJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9932,6 +10014,7 @@ class ZReadingsTableData extends DataClass
     map['sales_by_cashier_json'] = Variable<String>(salesByCashierJson);
     map['discounts_json'] = Variable<String>(discountsJson);
     map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson);
+    map['online_orders_json'] = Variable<String>(onlineOrdersJson);
     return map;
   }
 
@@ -9963,6 +10046,7 @@ class ZReadingsTableData extends DataClass
       salesByCashierJson: Value(salesByCashierJson),
       discountsJson: Value(discountsJson),
       paymentLedgersJson: Value(paymentLedgersJson),
+      onlineOrdersJson: Value(onlineOrdersJson),
     );
   }
 
@@ -10004,6 +10088,7 @@ class ZReadingsTableData extends DataClass
       paymentLedgersJson: serializer.fromJson<String>(
         json['paymentLedgersJson'],
       ),
+      onlineOrdersJson: serializer.fromJson<String>(json['onlineOrdersJson']),
     );
   }
   @override
@@ -10036,6 +10121,7 @@ class ZReadingsTableData extends DataClass
       'salesByCashierJson': serializer.toJson<String>(salesByCashierJson),
       'discountsJson': serializer.toJson<String>(discountsJson),
       'paymentLedgersJson': serializer.toJson<String>(paymentLedgersJson),
+      'onlineOrdersJson': serializer.toJson<String>(onlineOrdersJson),
     };
   }
 
@@ -10066,6 +10152,7 @@ class ZReadingsTableData extends DataClass
     String? salesByCashierJson,
     String? discountsJson,
     String? paymentLedgersJson,
+    String? onlineOrdersJson,
   }) => ZReadingsTableData(
     id: id ?? this.id,
     zCounter: zCounter ?? this.zCounter,
@@ -10093,6 +10180,7 @@ class ZReadingsTableData extends DataClass
     salesByCashierJson: salesByCashierJson ?? this.salesByCashierJson,
     discountsJson: discountsJson ?? this.discountsJson,
     paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
+    onlineOrdersJson: onlineOrdersJson ?? this.onlineOrdersJson,
   );
   ZReadingsTableData copyWithCompanion(ZReadingsTableCompanion data) {
     return ZReadingsTableData(
@@ -10180,6 +10268,10 @@ class ZReadingsTableData extends DataClass
           data.paymentLedgersJson.present
               ? data.paymentLedgersJson.value
               : this.paymentLedgersJson,
+      onlineOrdersJson:
+          data.onlineOrdersJson.present
+              ? data.onlineOrdersJson.value
+              : this.onlineOrdersJson,
     );
   }
 
@@ -10211,7 +10303,8 @@ class ZReadingsTableData extends DataClass
           ..write('paymentBreakdownJson: $paymentBreakdownJson, ')
           ..write('salesByCashierJson: $salesByCashierJson, ')
           ..write('discountsJson: $discountsJson, ')
-          ..write('paymentLedgersJson: $paymentLedgersJson')
+          ..write('paymentLedgersJson: $paymentLedgersJson, ')
+          ..write('onlineOrdersJson: $onlineOrdersJson')
           ..write(')'))
         .toString();
   }
@@ -10244,6 +10337,7 @@ class ZReadingsTableData extends DataClass
     salesByCashierJson,
     discountsJson,
     paymentLedgersJson,
+    onlineOrdersJson,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -10274,7 +10368,8 @@ class ZReadingsTableData extends DataClass
           other.paymentBreakdownJson == this.paymentBreakdownJson &&
           other.salesByCashierJson == this.salesByCashierJson &&
           other.discountsJson == this.discountsJson &&
-          other.paymentLedgersJson == this.paymentLedgersJson);
+          other.paymentLedgersJson == this.paymentLedgersJson &&
+          other.onlineOrdersJson == this.onlineOrdersJson);
 }
 
 class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
@@ -10304,6 +10399,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
   final Value<String> salesByCashierJson;
   final Value<String> discountsJson;
   final Value<String> paymentLedgersJson;
+  final Value<String> onlineOrdersJson;
   const ZReadingsTableCompanion({
     this.id = const Value.absent(),
     this.zCounter = const Value.absent(),
@@ -10331,6 +10427,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
     this.salesByCashierJson = const Value.absent(),
     this.discountsJson = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
+    this.onlineOrdersJson = const Value.absent(),
   });
   ZReadingsTableCompanion.insert({
     this.id = const Value.absent(),
@@ -10359,6 +10456,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
     required String salesByCashierJson,
     this.discountsJson = const Value.absent(),
     this.paymentLedgersJson = const Value.absent(),
+    this.onlineOrdersJson = const Value.absent(),
   }) : zCounter = Value(zCounter),
        periodStart = Value(periodStart),
        periodEnd = Value(periodEnd),
@@ -10409,6 +10507,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
     Expression<String>? salesByCashierJson,
     Expression<String>? discountsJson,
     Expression<String>? paymentLedgersJson,
+    Expression<String>? onlineOrdersJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -10441,6 +10540,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
       if (discountsJson != null) 'discounts_json': discountsJson,
       if (paymentLedgersJson != null)
         'payment_ledgers_json': paymentLedgersJson,
+      if (onlineOrdersJson != null) 'online_orders_json': onlineOrdersJson,
     });
   }
 
@@ -10471,6 +10571,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
     Value<String>? salesByCashierJson,
     Value<String>? discountsJson,
     Value<String>? paymentLedgersJson,
+    Value<String>? onlineOrdersJson,
   }) {
     return ZReadingsTableCompanion(
       id: id ?? this.id,
@@ -10499,6 +10600,7 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
       salesByCashierJson: salesByCashierJson ?? this.salesByCashierJson,
       discountsJson: discountsJson ?? this.discountsJson,
       paymentLedgersJson: paymentLedgersJson ?? this.paymentLedgersJson,
+      onlineOrdersJson: onlineOrdersJson ?? this.onlineOrdersJson,
     );
   }
 
@@ -10585,6 +10687,9 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
     if (paymentLedgersJson.present) {
       map['payment_ledgers_json'] = Variable<String>(paymentLedgersJson.value);
     }
+    if (onlineOrdersJson.present) {
+      map['online_orders_json'] = Variable<String>(onlineOrdersJson.value);
+    }
     return map;
   }
 
@@ -10616,7 +10721,8 @@ class ZReadingsTableCompanion extends UpdateCompanion<ZReadingsTableData> {
           ..write('paymentBreakdownJson: $paymentBreakdownJson, ')
           ..write('salesByCashierJson: $salesByCashierJson, ')
           ..write('discountsJson: $discountsJson, ')
-          ..write('paymentLedgersJson: $paymentLedgersJson')
+          ..write('paymentLedgersJson: $paymentLedgersJson, ')
+          ..write('onlineOrdersJson: $onlineOrdersJson')
           ..write(')'))
         .toString();
   }
@@ -19653,6 +19759,7 @@ typedef $$XReadingsTableTableCreateCompanionBuilder =
       Value<double> lowestSale,
       Value<double> cashCollected,
       Value<String> paymentLedgersJson,
+      Value<String> onlineOrdersJson,
       Value<double> startingCash,
       Value<double> shiftCashSales,
       Value<double> cashRefunds,
@@ -19681,6 +19788,7 @@ typedef $$XReadingsTableTableUpdateCompanionBuilder =
       Value<double> lowestSale,
       Value<double> cashCollected,
       Value<String> paymentLedgersJson,
+      Value<String> onlineOrdersJson,
       Value<double> startingCash,
       Value<double> shiftCashSales,
       Value<double> cashRefunds,
@@ -19802,6 +19910,11 @@ class $$XReadingsTableTableFilterComposer
 
   ColumnFilters<String> get paymentLedgersJson => $composableBuilder(
     column: $table.paymentLedgersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get onlineOrdersJson => $composableBuilder(
+    column: $table.onlineOrdersJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19940,6 +20053,11 @@ class $$XReadingsTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get onlineOrdersJson => $composableBuilder(
+    column: $table.onlineOrdersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get startingCash => $composableBuilder(
     column: $table.startingCash,
     builder: (column) => ColumnOrderings(column),
@@ -20067,6 +20185,11 @@ class $$XReadingsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get onlineOrdersJson => $composableBuilder(
+    column: $table.onlineOrdersJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<double> get startingCash => $composableBuilder(
     column: $table.startingCash,
     builder: (column) => column,
@@ -20146,6 +20269,7 @@ class $$XReadingsTableTableTableManager
                 Value<double> lowestSale = const Value.absent(),
                 Value<double> cashCollected = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
+                Value<String> onlineOrdersJson = const Value.absent(),
                 Value<double> startingCash = const Value.absent(),
                 Value<double> shiftCashSales = const Value.absent(),
                 Value<double> cashRefunds = const Value.absent(),
@@ -20172,6 +20296,7 @@ class $$XReadingsTableTableTableManager
                 lowestSale: lowestSale,
                 cashCollected: cashCollected,
                 paymentLedgersJson: paymentLedgersJson,
+                onlineOrdersJson: onlineOrdersJson,
                 startingCash: startingCash,
                 shiftCashSales: shiftCashSales,
                 cashRefunds: cashRefunds,
@@ -20200,6 +20325,7 @@ class $$XReadingsTableTableTableManager
                 Value<double> lowestSale = const Value.absent(),
                 Value<double> cashCollected = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
+                Value<String> onlineOrdersJson = const Value.absent(),
                 Value<double> startingCash = const Value.absent(),
                 Value<double> shiftCashSales = const Value.absent(),
                 Value<double> cashRefunds = const Value.absent(),
@@ -20226,6 +20352,7 @@ class $$XReadingsTableTableTableManager
                 lowestSale: lowestSale,
                 cashCollected: cashCollected,
                 paymentLedgersJson: paymentLedgersJson,
+                onlineOrdersJson: onlineOrdersJson,
                 startingCash: startingCash,
                 shiftCashSales: shiftCashSales,
                 cashRefunds: cashRefunds,
@@ -20825,6 +20952,7 @@ typedef $$ZReadingsTableTableCreateCompanionBuilder =
       required String salesByCashierJson,
       Value<String> discountsJson,
       Value<String> paymentLedgersJson,
+      Value<String> onlineOrdersJson,
     });
 typedef $$ZReadingsTableTableUpdateCompanionBuilder =
     ZReadingsTableCompanion Function({
@@ -20854,6 +20982,7 @@ typedef $$ZReadingsTableTableUpdateCompanionBuilder =
       Value<String> salesByCashierJson,
       Value<String> discountsJson,
       Value<String> paymentLedgersJson,
+      Value<String> onlineOrdersJson,
     });
 
 class $$ZReadingsTableTableFilterComposer
@@ -20992,6 +21121,11 @@ class $$ZReadingsTableTableFilterComposer
 
   ColumnFilters<String> get paymentLedgersJson => $composableBuilder(
     column: $table.paymentLedgersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get onlineOrdersJson => $composableBuilder(
+    column: $table.onlineOrdersJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -21134,6 +21268,11 @@ class $$ZReadingsTableTableOrderingComposer
     column: $table.paymentLedgersJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get onlineOrdersJson => $composableBuilder(
+    column: $table.onlineOrdersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ZReadingsTableTableAnnotationComposer
@@ -21266,6 +21405,11 @@ class $$ZReadingsTableTableAnnotationComposer
     column: $table.paymentLedgersJson,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get onlineOrdersJson => $composableBuilder(
+    column: $table.onlineOrdersJson,
+    builder: (column) => column,
+  );
 }
 
 class $$ZReadingsTableTableTableManager
@@ -21335,6 +21479,7 @@ class $$ZReadingsTableTableTableManager
                 Value<String> salesByCashierJson = const Value.absent(),
                 Value<String> discountsJson = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
+                Value<String> onlineOrdersJson = const Value.absent(),
               }) => ZReadingsTableCompanion(
                 id: id,
                 zCounter: zCounter,
@@ -21362,6 +21507,7 @@ class $$ZReadingsTableTableTableManager
                 salesByCashierJson: salesByCashierJson,
                 discountsJson: discountsJson,
                 paymentLedgersJson: paymentLedgersJson,
+                onlineOrdersJson: onlineOrdersJson,
               ),
           createCompanionCallback:
               ({
@@ -21391,6 +21537,7 @@ class $$ZReadingsTableTableTableManager
                 required String salesByCashierJson,
                 Value<String> discountsJson = const Value.absent(),
                 Value<String> paymentLedgersJson = const Value.absent(),
+                Value<String> onlineOrdersJson = const Value.absent(),
               }) => ZReadingsTableCompanion.insert(
                 id: id,
                 zCounter: zCounter,
@@ -21418,6 +21565,7 @@ class $$ZReadingsTableTableTableManager
                 salesByCashierJson: salesByCashierJson,
                 discountsJson: discountsJson,
                 paymentLedgersJson: paymentLedgersJson,
+                onlineOrdersJson: onlineOrdersJson,
               ),
           withReferenceMapper:
               (p0) =>

@@ -28,7 +28,7 @@ void main() {
       expect(cols, containsAll(['starting_cash', 'shift_cash_sales', 'cash_refunds']));
     }
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 21);
+    expect(version.read<int>('user_version'), greaterThanOrEqualTo(21));
     await db.close();
     file.deleteSync();
   });

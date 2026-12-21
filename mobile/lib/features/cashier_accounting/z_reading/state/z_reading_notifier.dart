@@ -8,6 +8,7 @@ import '../../../../core/services/clock/app_clock.dart';
 import '../../../auth/state/auth_providers.dart';
 import '../../../auth/state/auth_state.dart';
 import '../../../reports/entities/report_data.dart';
+import '../../../reports/online_orders_ledger_builder.dart';
 import '../entities/z_reading_data.dart';
 
 /// Z-Reading is store-wide (NOT scoped to the current cashier). Anyone who is
@@ -63,6 +64,16 @@ class ZReadingNotifier extends AsyncNotifier<ZReadingData> {
     final paymentLedgers =
         await db.salesDao.getPaymentLedgerForDateRange(queryStart, periodEnd, storeId: storeId);
 
+    // Paid QR / Cartivo orders in the same window. Not sales on this device,
+    // so they only get their own section and touch none of the totals or the
+    // running balance.
+    final onlineOrders = await loadOnlineOrdersLedger(
+      db,
+      storeId: storeId,
+      from: queryStart,
+      to: periodEnd,
+    );
+
     final vatableSales = vatBreakdown.vatableSales;
     final vatAmount = vatBreakdown.vatAmount;
     final vatExemptSales = vatBreakdown.vatExemptSales;
@@ -110,6 +121,7 @@ class ZReadingNotifier extends AsyncNotifier<ZReadingData> {
       paymentLedgers: paymentLedgers,
       salesByCashier: salesByCashier,
       discounts: discounts,
+      onlineOrders: onlineOrders,
     );
   }
 
@@ -184,6 +196,7 @@ class ZReadingNotifier extends AsyncNotifier<ZReadingData> {
       discountsJson: discountsJson,
       paymentLedgersJson: paymentLedgersJson,
       generatedAt: ref.read(appClockProvider).now(),
+      onlineOrdersJson: OnlineOrdersLedger.encode(data.onlineOrders),
     );
 
     ref.invalidate(zReadingHistoryProvider);

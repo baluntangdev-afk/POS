@@ -41,6 +41,10 @@ class ZReadingData {
   final List<CashierSalesBreakdown> salesByCashier;
   final List<NameAmount> discounts;
 
+  /// Paid QR / Cartivo orders of the period. Listed on their own and NOT part
+  /// of any sales total, VAT or balance above.
+  final OnlineOrdersLedger onlineOrders;
+
   const ZReadingData({
     required this.id,
     required this.zCounter,
@@ -66,6 +70,7 @@ class ZReadingData {
     required this.paymentLedgers,
     required this.salesByCashier,
     required this.discounts,
+    this.onlineOrders = const OnlineOrdersLedger.empty(),
   });
 
   ZReadingData withAuthorizer(String name) => ZReadingData(
@@ -93,5 +98,6 @@ class ZReadingData {
         paymentLedgers: paymentLedgers,
         salesByCashier: salesByCashier,
         discounts: discounts,
+        onlineOrders: onlineOrders,
       );
 }

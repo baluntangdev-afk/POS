@@ -222,6 +222,7 @@ class XReadingReprintScreen extends HookConsumerWidget {
           ? row.cashCollected
           : row.shiftCashSales,
       cashRefunds: row.cashRefunds,
+      onlineOrders: OnlineOrdersLedger.decode(row.onlineOrdersJson),
     );
   }
 }

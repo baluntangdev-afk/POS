@@ -33,6 +33,10 @@ class XReadingData {
   /// Cash given back as refunds during the shift.
   final double cashRefunds;
 
+  /// Paid QR / Cartivo orders of the period. Listed on their own and NOT part
+  /// of any sales total, VAT or drawer figure above.
+  final OnlineOrdersLedger onlineOrders;
+
   /// Cash that should be in the drawer right now.
   double get expectedCashInDrawer => startingCash + shiftCashSales - cashRefunds;
 
@@ -61,5 +65,6 @@ class XReadingData {
     this.startingCash = 0,
     this.shiftCashSales = 0,
     this.cashRefunds = 0,
+    this.onlineOrders = const OnlineOrdersLedger.empty(),
   });
 }

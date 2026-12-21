@@ -130,6 +130,7 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     double startingCash = 0,
     double shiftCashSales = 0,
     double cashRefunds = 0,
+    String onlineOrdersJson = '[]',
   }) =>
       into(xReadingsTable).insert(XReadingsTableCompanion.insert(
         cashierId: cashierId,
@@ -156,6 +157,7 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
         startingCash: Value(startingCash),
         shiftCashSales: Value(shiftCashSales),
         cashRefunds: Value(cashRefunds),
+        onlineOrdersJson: Value(onlineOrdersJson),
       ));
 
   Future<List<XReadingsTableData>> getXReadingHistory({
@@ -299,6 +301,7 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
     required String discountsJson,
     required String paymentLedgersJson,
     required DateTime generatedAt,
+    String onlineOrdersJson = '[]',
   }) =>
       into(zReadingsTable).insert(ZReadingsTableCompanion.insert(
         zCounter: zCounter,
@@ -326,6 +329,7 @@ class CashierAccountingDao extends DatabaseAccessor<AppDatabase> with _$CashierA
         salesByCashierJson: salesByCashierJson,
         discountsJson: Value(discountsJson),
         paymentLedgersJson: Value(paymentLedgersJson),
+        onlineOrdersJson: Value(onlineOrdersJson),
       ));
 
   Future<List<ZReadingsTableData>> getZReadingHistory({required int limit, required int offset}) =>

@@ -8,6 +8,7 @@ import '../../../../core/services/clock/app_clock.dart';
 import '../../../auth/state/auth_providers.dart';
 import '../../../auth/state/auth_state.dart';
 import '../../../reports/entities/report_data.dart';
+import '../../../reports/online_orders_ledger_builder.dart';
 import '../entities/x_reading_data.dart';
 
 class XReadingNotifier extends AsyncNotifier<XReadingData> {
@@ -70,6 +71,15 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
     final shiftCash = await db.salesDao.getShiftCashForCashier(
         cashFund?.openedAt ?? queryStart, periodEnd, cashierId, storeId: storeId);
 
+    // Paid QR / Cartivo orders in the same window. Not sales on this device,
+    // so they only get their own section and touch none of the totals.
+    final onlineOrders = await loadOnlineOrdersLedger(
+      db,
+      storeId: storeId,
+      from: queryStart,
+      to: periodEnd,
+    );
+
     final totalPaid = paymentRows.fold(0.0, (s, r) => s + (r['total'] as double? ?? 0));
     final paymentBreakdown = paymentRows.map((r) {
       final amt = r['total'] as double? ?? 0;
@@ -111,6 +121,7 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
       startingCash: cashFund?.amount ?? 0,
       shiftCashSales: shiftCash.cashSales,
       cashRefunds: shiftCash.cashRefunds,
+      onlineOrders: onlineOrders,
     );
   }
 
@@ -170,6 +181,7 @@ class XReadingNotifier extends AsyncNotifier<XReadingData> {
       startingCash: data.startingCash,
       shiftCashSales: data.shiftCashSales,
       cashRefunds: data.cashRefunds,
+      onlineOrdersJson: OnlineOrdersLedger.encode(data.onlineOrders),
     );
 
     ref.invalidate(xReadingHistoryProvider);

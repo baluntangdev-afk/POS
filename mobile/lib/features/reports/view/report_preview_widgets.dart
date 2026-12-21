@@ -336,6 +336,42 @@ class PaymentLedgerSection extends StatelessWidget {
   }
 }
 
+/// Paid QR / Cartivo orders of the period, listed apart from the sales: they
+/// are paid online, not rung up at this till, so none of the totals above
+/// include them. Renders nothing when there were none.
+class OnlineOrdersSection extends StatelessWidget {
+  const OnlineOrdersSection({required this.ledger, super.key});
+
+  final OnlineOrdersLedger ledger;
+
+  @override
+  Widget build(BuildContext context) {
+    if (ledger.isEmpty) return const SizedBox.shrink();
+    final timeFormat = DateFormat.jm();
+    return ReportSection(
+      title: 'ONLINE ORDERS (NOT IN SALES)',
+      rows: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+            'Paid online (QR / Cartivo). Not included in the sales totals above.',
+            style: AppTextStyles.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
+        for (final group in ledger.entriesByDate) ...[
+          ReportDateGroupHeader(group.date),
+          for (final entry in group.entries)
+            ReportAmountRow(
+              '${timeFormat.format(entry.time.toLocal())}  ${entry.description}',
+              entry.amount,
+            ),
+        ],
+        ReportAmountRow('Total ONLINE [${ledger.count}]', ledger.total, bold: true),
+      ],
+    );
+  }
+}
+
 /// Centered error state with a retry button, shared by report preview screens.
 class ReportErrorView extends StatelessWidget {
   const ReportErrorView({required this.message, super.key});

@@ -44,6 +44,8 @@ abstract final class XReadingPrintDocument {
       _paymentLedgerInstructions(instructions, ledger, currency: currency);
     }
 
+    _onlineOrdersInstructions(instructions, data.onlineOrders, currency: currency);
+
     if (data.topProducts.isNotEmpty) {
       _sectionHeader(instructions, 'TOP PRODUCTS');
       for (final p in data.topProducts) {
@@ -214,6 +216,8 @@ abstract final class ZReadingPrintDocument {
       _paymentLedgerInstructions(instructions, ledger, currency: currency);
     }
 
+    _onlineOrdersInstructions(instructions, data.onlineOrders, currency: currency);
+
     _sectionHeader(instructions, 'TRANSACTION SUMMARY');
     _countRow(instructions, 'Completed', data.completedCount);
     _countRow(instructions, 'Voided', data.voidedCount);
@@ -347,6 +351,32 @@ void _paymentLedgerInstructions(List<PrintInstruction> instructions,
     }
   }
   _amountRow(instructions, 'Total $nameUpper [${ledger.count}]', ledger.total,
+      currency: currency);
+}
+
+/// Paid QR / Cartivo orders, itemized by date with a total. Printed apart from
+/// the sales: those orders are paid online and no total above includes them.
+/// Prints nothing when there were none.
+void _onlineOrdersInstructions(List<PrintInstruction> instructions,
+    OnlineOrdersLedger ledger, {
+      String currency = 'PHP',
+    }) {
+  if (ledger.isEmpty) return;
+  _sectionHeader(instructions, 'ONLINE ORDERS (NOT IN SALES)');
+  instructions.add(const PrintText('Paid online (QR / Cartivo).'));
+  instructions.add(const PrintText('Not included in the sales totals.'));
+  for (final group in ledger.entriesByDate) {
+    instructions.add(PrintText(_fmtDay(group.date), bold: true));
+    for (final entry in group.entries) {
+      _amountRow(
+        instructions,
+        '${_fmtTime(entry.time)}  ${entry.description}',
+        entry.amount,
+        currency: currency,
+      );
+    }
+  }
+  _amountRow(instructions, 'Total ONLINE [${ledger.count}]', ledger.total,
       currency: currency);
 }
 

@@ -56,6 +56,11 @@ class OrderEventsDao extends DatabaseAccessor<AppDatabase> with _$OrderEventsDao
         .watch();
   }
 
+  /// Every persisted order for [storeId], once (not a stream) — what the
+  /// X/Z readings list as online orders.
+  Future<List<OrderEventsTableData>> ordersForStore(String storeId) =>
+      (select(orderEventsTable)..where((t) => t.storeId.equals(storeId))).get();
+
   /// The ids of every persisted order for [storeId].
   Future<Set<String>> orderIdsForStore(String storeId) async {
     final rows = await (selectOnly(orderEventsTable)

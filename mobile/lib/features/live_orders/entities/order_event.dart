@@ -121,6 +121,7 @@ class OrderData {
     this.paymentStatus,
     this.paymentProvider,
     this.paymentMethod,
+    this.paymentReference,
     this.notes,
   });
 
@@ -160,6 +161,10 @@ class OrderData {
   /// How a QR order was paid as Maya reports it (gcash, qrph, maya,
   /// card...); null when unknown.
   final String? paymentMethod;
+
+  /// Maya's receipt / transaction reference for a paid QR order; null when
+  /// Maya has not issued one (or the order is not a paid QR order).
+  final String? paymentReference;
 
   /// Customer's note for the whole order (QR orders).
   final String? notes;
@@ -205,6 +210,7 @@ class OrderData {
       paymentStatus: _nonEmpty(json['payment_status']),
       paymentProvider: _nonEmpty(json['payment_provider']),
       paymentMethod: _nonEmpty(json['payment_method']),
+      paymentReference: _nonEmpty(json['payment_reference']),
       notes: _nonEmpty(json['notes']),
     );
   }
@@ -246,6 +252,7 @@ class OrderData {
     'payment_status': paymentStatus,
     'payment_provider': paymentProvider,
     'payment_method': paymentMethod,
+    'payment_reference': paymentReference,
     'notes': notes,
   };
 }

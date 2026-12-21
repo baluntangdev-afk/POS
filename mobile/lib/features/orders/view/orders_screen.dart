@@ -1063,6 +1063,7 @@ class _QrOrderCard extends StatelessWidget {
             }
             : 'Not paid';
     final hasNotes = (data.notes ?? '').isNotEmpty;
+    final reference = paid && !test ? data.paymentReference : null;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -1085,6 +1086,16 @@ class _QrOrderCard extends StatelessWidget {
                   ),
                 ),
                 Text(payment, style: AppTextStyles.headingSm),
+                if (reference != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: SelectableText(
+                      'Payment ref: $reference',
+                      style: AppTextStyles.bodyMd.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
                 if (hasNotes)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.xs),

@@ -114,12 +114,24 @@ void main() {
         ...e['data'] as Map<String, dynamic>,
         'payment_provider': 'maya',
         'payment_method': 'gcash',
+        'payment_reference': 'RC-1001',
       };
       final parsed = OrderEvent.fromWireJson(e)!.data;
       final data = OrderData.fromJson(parsed.toJson());
 
       expect(data.isTestPayment, isFalse);
       expect(data.paymentMethod, 'gcash');
+      expect(data.paymentReference, 'RC-1001');
+    });
+
+    test('a missing or blank payment reference stays null', () {
+      expect(OrderEvent.fromWireJson(qrEvent())!.data.paymentReference, isNull);
+      final e = qrEvent();
+      e['data'] = {
+        ...e['data'] as Map<String, dynamic>,
+        'payment_reference': '  ',
+      };
+      expect(OrderEvent.fromWireJson(e)!.data.paymentReference, isNull);
     });
 
     test('Cartivo orders are not QR orders and blank notes stay null', () {
